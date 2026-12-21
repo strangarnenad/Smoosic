@@ -10,6 +10,7 @@ import { SmoGlobalLayout } from '../../smo/data/scoreModifiers';
 import { SmoScore } from '../../smo/data/score';
 import { SvgPageMap } from './svgPageMap';
 import { SuiScoreRender } from "./scoreRender";
+import { SelectionState } from './selectionState';
 /**
  * Decide if this layout is horizontal or vertical
  * @param layout
@@ -67,6 +68,11 @@ export declare abstract class SuiMapper {
     measureNoteMap: Record<string | number, SmoSelection>;
     modifierSelections: ModifierTab[];
     selections: SmoSelection[];
+    /**
+     * What is selected, for controls that show it.  It is reactive: a Vue component that reads it is
+     * drawn again when it changes.  Kept up to date by {@link SuiMapper.updateSelectionState}.
+     */
+    selectionState: SelectionState;
     localModifiers: ModifierTab[];
     modifierIndex: number;
     modifierSuggestion: ModifierTab | null;
@@ -85,6 +91,11 @@ export declare abstract class SuiMapper {
     abstract _setModifierAsSuggestion(sel: ModifierTab): void;
     abstract _setArtifactAsSuggestion(sel: SmoSelection): void;
     abstract getIdleTime(): number;
+    /**
+     * Work out {@link SuiMapper.selectionState} again.  Called where the selection is drawn or dropped:
+     * that is also where a selected note is drawn again after an edit.
+     */
+    updateSelectionState(): void;
     updateHighlight(): void;
     deferHighlight(): void;
     _createLocalModifiersList(): void;

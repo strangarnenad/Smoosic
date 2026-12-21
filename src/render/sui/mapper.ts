@@ -7,7 +7,8 @@ import { SuiScroller } from './scroller';
 import { SmoSystemStaff } from '../../smo/data/systemStaff';
 import { SmoMeasure, SmoVoice } from '../../smo/data/measure';
 import { PasteBuffer } from '../../smo/xform/copypaste';
-import { SmoNoteModifierBase, SmoLyric } from '../../smo/data/noteModifiers';
+import { reactive } from 'vue';
+import { SmoNoteModifierBase, SmoLyric, SmoGraceNote } from '../../smo/data/noteModifiers';
 import { SvgBox, SvgPoint } from '../../smo/data/common';
 import { SmoNote } from '../../smo/data/note';
 import { SmoGlobalLayout } from '../../smo/data/scoreModifiers';
@@ -16,6 +17,7 @@ import { SvgPageMap } from './svgPageMap';
 import { VxMeasure } from '../vex/vxMeasure';
 import {SuiScoreRender} from "./scoreRender";
 import { vexNoteBox, drawnBox, recordBoxFallback } from '../../common/vex';
+import { SelectionState, selectionStateOf } from './selectionState';
 
 /**
  * Decide if this layout is horizontal or vertical
@@ -82,6 +84,11 @@ export abstract class SuiMapper {
   // modifiers (text etc.) that have been selected
   modifierSelections: ModifierTab[] = [];
   selections: SmoSelection[] = [];
+  /**
+   * What is selected, for controls that show it.  It is reactive: a Vue component that reads it is
+   * drawn again when it changes.  Kept up to date by {@link SuiMapper.updateSelectionState}.
+   */
+  selectionState: SelectionState = reactive({ count: 0, baseTicks: null, dots: 0, rest: false });
   // The list of modifiers near the current selection
   localModifiers: ModifierTab[] = [];
   modifierIndex: number = -1;
@@ -115,6 +122,15 @@ export abstract class SuiMapper {
   abstract _setModifierAsSuggestion(sel: ModifierTab): void;
   abstract _setArtifactAsSuggestion(sel: SmoSelection): void;
   abstract getIdleTime(): number;
+  /**
+   * Work out {@link SuiMapper.selectionState} again.  Called where the selection is drawn or dropped:
+   * that is also where a selected note is drawn again after an edit.
+   */
+  updateSelectionState() {
+    const grace = this.modifierSelections.map((tab) => tab.modifier)
+      .filter((modifier) => modifier?.attrs?.type === 'SmoGraceNote') as unknown as SmoGraceNote[];
+    Object.assign(this.selectionState, selectionStateOf(this.selections, grace));
+  }
   updateHighlight() {
     const self = this;
     if (this.selections.length === 0) {
@@ -215,6 +231,7 @@ export abstract class SuiMapper {
     this._createLocalModifiersList();
     this.modifierIndex = -1;
     this.removeModifierSelectionBox();
+    this.updateSelectionState();
   }
   // ### loadScore
   // We are loading a new score.  clear the maps so we can rebuild them after

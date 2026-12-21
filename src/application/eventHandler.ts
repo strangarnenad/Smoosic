@@ -15,6 +15,7 @@ import { defaultTrackerKeys } from '../ui/keyBindings/default/trackerKeys';
 import { SuiScoreViewOperations } from '../render/sui/scoreViewOperations';
 import { BrowserEventSource, EventHandler } from '../ui/eventSource';
 import { SuiKeyCommands } from './keyCommands';
+import { SuiCommands, CommandContext } from '../ui/commands/command';
 import { KeyBinding, ModalEventHandler } from './common';
 import { ModifierTab, SmoSelector } from '../smo/xform/selections';
 import { SvgHelpers } from '../render/sui/svgHelpers';
@@ -321,8 +322,15 @@ export class SuiEventHandler implements ModalEventHandler {
     if (binding) {
       try {
         // wait for the change, so grace note mode sees the result
+        const command = binding.module === 'tracker' ? undefined : SuiCommands.find(binding.action);
         if (binding.module === 'tracker') {
           await (this.tracker as any)[binding.action](dataCopy);
+        } else if (command) {
+          // the action is a command: the key does what a button for the command does
+          const context: CommandContext = { view: this.view };
+          if (!command.enabled || command.enabled(context)) {
+            await command.run(context);
+          }
         } else {
           await (this.keyCommands as any)[binding.action](dataCopy);
         }

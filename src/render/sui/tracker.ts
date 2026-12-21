@@ -150,6 +150,7 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
       this.modifierIndex = -1;
       this.modifierSelections = [];
       $('.vf-staffModifier').remove();
+      this.updateSelectionState();
       return;
     }
     const local: ModifierTab = this.localModifiers[this.modifierIndex];
@@ -891,6 +892,8 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
 
   _highlightModifier() {
     let box: SvgBox | null = null;
+    // a grace note that is selected here does not go through highlightSelection
+    this.updateSelectionState();
     if (!this.modifierSelections.length) {
       return;
     }
@@ -975,6 +978,7 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     let prevSel: SmoSelection | null = null;
     let curBox: SvgBox = SvgBox.default;
     this.idleTimer = Date.now();
+    this.updateSelectionState();
     // If there is a race condition with a change, avoid referencing null note
     if (!this.selections[0].note) {
       return;

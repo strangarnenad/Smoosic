@@ -26,6 +26,8 @@ import { SmoTranslationEditor } from '../ui/i18n/translationEditor';
 import { SmoTranslator } from '../ui/i18n/language';
 import { RibbonButtons } from '../ui/buttons/ribbon';
 import { SuiKeyCommands } from './keyCommands';
+import { SuiCommands } from '../ui/commands/command';
+import { durationCommands } from '../ui/commands/durationCommands';
 import { SuiEventHandler } from './eventHandler';
 import { KeyBinding, ModalEventHandlerProxy, isTrackerKeyAction, isEditorKeyAction } from './common';
 import { SmoMeasure } from '../smo/data/measure';
@@ -339,6 +341,8 @@ export class SuiApplication {
     const keyCommands = new SuiKeyCommands({
       view, slashMode: true, completeNotifier, tracker, eventSource
     });
+    // The commands that keys and buttons run by id
+    SuiCommands.register(durationCommands);
     if (!this.navigation) {
       throw new Error('SuiApplication: DOM not initialized');
     }

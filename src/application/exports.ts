@@ -15,6 +15,8 @@ import { SmoTranslationEditor } from '../ui/i18n/translationEditor';
 import { SmoConfiguration } from './configuration';
 import { RibbonLayout, ModalComponent, CompleteNotifier, RibbonDefinition, replaceVueRoot } from '../ui/common';
 import { RibbonButtons } from '../ui/buttons/ribbon';
+import { SuiCommands } from '../ui/commands/command';
+import { durationCommands } from '../ui/commands/durationCommands';
 import { simpleRibbonLayout } from '../ui/ribbonLayout/default/tabletRibbon';
 import { ModalEventHandler } from './common';
 // Language strings
@@ -174,6 +176,7 @@ export * from '../render/sui/piano';
 export * from '../render/sui/renderState';
 export * from '../render/sui/autosave';
 export * from '../render/sui/scoreRender';
+export * from '../render/sui/selectionState';
 export * from '../render/sui/scoreView';
 export * from '../render/sui/scoreViewOperations';
 export * from '../render/sui/scroller';
@@ -217,6 +220,8 @@ export * from '../smo/xform/tickMap';
 export * from '../smo/xform/undo';
 export * from '../ui/buttons/button';
 export * from '../ui/buttons/ribbon';
+export * from '../ui/commands/command';
+export * from '../ui/commands/durationCommands';
 export * from '../ui/common';
 export * from '../ui/configuration';
 export * from '../ui/dialogs/adapter';
@@ -313,6 +318,8 @@ export const Smo = {
   simpleRibbonLayout,
   RibbonButtons,
   ModalComponent, CompleteNotifier,
+  // Commands
+  SuiCommands, durationCommands,
   // Menus
   SuiMenuManager, SuiMenuBase, SuiMenuCustomizer, SuiScoreMenu, SuiFileMenu,
   SuiKeySignatureMenu, SuiStaffModifierMenu,

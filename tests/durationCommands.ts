@@ -1,0 +1,204 @@
+/**
+ * Headless checks for the state of the selection that controls show (selectionStateOf), for the
+ * command table, and for the duration commands: which is lit, which is enabled, their icon and
+ * label for notes and for rests, and what they run.
+ *
+ * Run with: npm run test:duration-commands
+ */
+import { SmoScore } from '../src/smo/data/score';
+import { SmoNote } from '../src/smo/data/note';
+import { SmoGraceNote } from '../src/smo/data/noteModifiers';
+import { SmoOperation } from '../src/smo/xform/operations';
+import { SmoSelection } from '../src/smo/xform/selections';
+import { SelectionState, selectionStateOf } from '../src/render/sui/selectionState';
+import { SuiCommands, SuiCommand, CommandContext, commandText } from '../src/ui/commands/command';
+import { durationCommands } from '../src/ui/commands/durationCommands';
+import { defaultEditorKeys } from '../src/ui/keyBindings/default/editorKeys';
+import { noteModifierDynamicCtorInit } from '../src/smo/data/noteModifiers';
+import { measureModifierDynamicCtorInit } from '../src/smo/data/measureModifiers';
+import { staffModifierDynamicCtorInit } from '../src/smo/data/staffModifiers';
+import { scoreModifierDynamicCtorInit } from '../src/smo/data/scoreModifiers';
+
+noteModifierDynamicCtorInit();
+measureModifierDynamicCtorInit();
+staffModifierDynamicCtorInit();
+scoreModifierDynamicCtorInit();
+
+let failures = 0;
+const check = (name: string, condition: boolean, detail?: string) => {
+  if (condition) {
+    console.log(`PASS ${name}`);
+  } else {
+    failures += 1;
+    console.log(`FAIL ${name}${detail ? ' -- ' + detail : ''}`);
+  }
+};
+
+const W = 16384, H = 8192, Q = 4096, E = 2048, S = 1024, T = 512;
+const DQ = 6144, DE = 3072;
+
+/** A score whose first measure (4/4) has notes of these values */
+const scoreWith = (values: number[]): SmoScore => {
+  const score = SmoScore.getDefaultScore(SmoScore.defaults, null);
+  const measure = score.staves[0].measures[0];
+  const proto = measure.voices[0].notes[0];
+  measure.voices[0].notes = values.map((tt) => {
+    const note = SmoNote.cloneWithDuration(proto, tt);
+    note.noteType = 'n';
+    return note;
+  });
+  return score;
+};
+const notesOf = (score: SmoScore) => score.staves[0].measures[0].voices[0].notes;
+const sel = (score: SmoScore, ...ticks: number[]): SmoSelection[] =>
+  ticks.map((tick) => SmoSelection.noteSelection(score, 0, 0, 0, tick)!);
+const grace = (ticks: number): SmoGraceNote => new SmoGraceNote({
+  pitches: [{ letter: 'g', accidental: 'n', octave: 4 }],
+  ticks: { numerator: ticks, denominator: 1, remainder: 0 }
+});
+const is = (state: SelectionState, count: number, baseTicks: number | null, dots: number, rest: boolean) =>
+  state.count === count && state.baseTicks === baseTicks && state.dots === dots && state.rest === rest;
+const show = (state: SelectionState) => JSON.stringify(state);
+
+// --- the state of the selection ---
+{
+  const score = scoreWith([Q, Q, E, E, DQ, E]);
+  let state = selectionStateOf([], []);
+  check('S1 nothing selected', is(state, 0, null, 0, false), show(state));
+  state = selectionStateOf(sel(score, 0), []);
+  check('S2 one quarter note', is(state, 1, Q, 0, false), show(state));
+  state = selectionStateOf(sel(score, 0, 1), []);
+  check('S3 two quarter notes: the value they share', is(state, 2, Q, 0, false), show(state));
+  state = selectionStateOf(sel(score, 1, 2), []);
+  check('S4 a quarter and an eighth: no value', is(state, 2, null, 0, false), show(state));
+  state = selectionStateOf(sel(score, 4), []);
+  check('S5 a dotted quarter: a quarter with one dot', is(state, 1, Q, 1, false), show(state));
+  state = selectionStateOf(sel(score, 0, 4), []);
+  check('S6 a quarter and a dotted quarter: no value and no dot', is(state, 2, null, 0, false), show(state));
+}
+{
+  const score = scoreWith([Q, Q, Q, Q]);
+  notesOf(score)[0].makeRest();
+  notesOf(score)[1].makeRest();
+  let state = selectionStateOf(sel(score, 0), []);
+  check('S7 a quarter rest', is(state, 1, Q, 0, true), show(state));
+  state = selectionStateOf(sel(score, 0, 1), []);
+  check('S8 two rests', is(state, 2, Q, 0, true), show(state));
+  state = selectionStateOf(sel(score, 1, 2), []);
+  check('S9 a rest and a note of the same value: the value, and not a rest', is(state, 2, Q, 0, false), show(state));
+}
+{
+  const score = scoreWith([Q, Q, Q, Q]);
+  const g0 = grace(S);
+  const g1 = grace(DE);
+  SmoOperation.addGraceNote(sel(score, 1)[0], g0, 0);
+  SmoOperation.addGraceNote(sel(score, 1)[0], g1, 1);
+  let state = selectionStateOf(sel(score, 1), [g0]);
+  check('S10 a grace note on a quarter note: the grace note\'s value, not the note\'s', is(state, 1, S, 0, false), show(state));
+  state = selectionStateOf(sel(score, 1), [g1]);
+  check('S11 a dotted grace note', is(state, 1, E, 1, false), show(state));
+  state = selectionStateOf(sel(score, 1), [g0, g1]);
+  check('S12 two grace notes of different values: no value', is(state, 2, null, 0, false), show(state));
+  notesOf(score)[1].makeRest();
+  state = selectionStateOf(sel(score, 1), [g0]);
+  check('S13 a grace note on a rest is not a rest', is(state, 1, S, 0, false), show(state));
+}
+{
+  const score = scoreWith([Q, Q, Q, Q]);
+  SmoOperation.makeTuplet(sel(score, 0)[0], { numNotes: 3, notesOccupied: 2, ratioed: false, bracketed: true });
+  const state = selectionStateOf(sel(score, 0, 1, 2), []);
+  check('S14 the notes of a triplet count with the value they are drawn with', is(state, 3, E, 0, false), show(state));
+}
+
+// --- the command table ---
+SuiCommands.register(durationCommands);
+const ids = ['durationWhole', 'durationHalf', 'durationQuarter', 'duration8th', 'duration16th', 'duration32nd',
+  'toggleDot', 'doubleDuration', 'halveDuration', 'dotDuration', 'undotDuration'];
+check('C1 the duration commands, each under its id',
+  durationCommands.length === ids.length && ids.every((id) => SuiCommands.find(id)?.id === id),
+  durationCommands.map((cc) => cc.id).join(','));
+check('C2 no command under an id that is not there', SuiCommands.find('noSuchCommand') === undefined);
+{
+  const replacement: SuiCommand = { id: 'durationWhole', label: 'Other', icon: '', run: async () => { } };
+  SuiCommands.register([replacement]);
+  check('C3 a command registered under an id that is taken replaces the one there', SuiCommands.find('durationWhole') === replacement);
+  SuiCommands.register(durationCommands);
+}
+
+// --- the duration commands ---
+/** A stand-in for the view: it has the state the commands read, and notes what they run */
+const standIn = (state: SelectionState) => {
+  const ran: string[] = [];
+  const view = {
+    tracker: { selectionState: state },
+    setDuration: async (ticks: number) => { ran.push(`setDuration ${ticks}`); },
+    batchDurationOperation: async (operation: string) => { ran.push(`batch ${operation}`); }
+  };
+  return { ctx: { view } as unknown as CommandContext, ran };
+};
+const command = (id: string) => SuiCommands.find(id)!;
+const valueIds = ids.slice(0, 6);
+const valueTicks = [W, H, Q, E, S, T];
+{
+  const { ctx } = standIn({ count: 1, baseTicks: Q, dots: 0, rest: false });
+  check('D1 a quarter note selected: only the quarter is lit',
+    valueIds.map((id) => command(id).active!(ctx)).join() === [false, false, true, false, false, false].join());
+  check('D2 and the dot is not', command('toggleDot').active!(ctx) === false);
+  check('D3 they show notes', commandText(command('durationQuarter').label, ctx) === 'Quarter note'
+    && commandText(command('durationQuarter').icon, ctx) === 'bv bv-quarter'
+    && commandText(command('duration16th').label, ctx) === '16th note');
+  check('D4 all are enabled', [...valueIds, 'toggleDot'].every((id) => command(id).enabled!(ctx)));
+}
+{
+  const { ctx } = standIn({ count: 1, baseTicks: H, dots: 1, rest: true });
+  check('D5 a dotted half rest selected: the half and the dot are lit',
+    valueIds.map((id) => command(id).active!(ctx)).join() === [false, true, false, false, false, false].join()
+    && command('toggleDot').active!(ctx) === true);
+  check('D6 they show rests', commandText(command('durationHalf').label, ctx) === 'Half rest'
+    && commandText(command('durationHalf').icon, ctx) === 'bv bv-restHalfLegerLine'
+    && commandText(command('duration8th').icon, ctx) === 'bv bv-rest8th');
+  check('D7 the dot is the same for a rest', commandText(command('toggleDot').label, ctx) === 'Dotted'
+    && commandText(command('toggleDot').icon, ctx) === 'bv bv-augmentationDot');
+}
+{
+  const { ctx } = standIn({ count: 2, baseTicks: null, dots: 0, rest: false });
+  check('D8 notes of different values selected: nothing is lit, everything is enabled',
+    [...valueIds, 'toggleDot'].every((id) => !command(id).active!(ctx) && command(id).enabled!(ctx)));
+}
+{
+  const { ctx } = standIn({ count: 0, baseTicks: null, dots: 0, rest: false });
+  check('D9 nothing selected: nothing is enabled', [...valueIds, 'toggleDot'].every((id) => !command(id).enabled!(ctx)));
+}
+(async () => {
+  for (let i = 0; i < valueIds.length; ++i) {
+    const { ctx, ran } = standIn({ count: 1, baseTicks: Q, dots: 0, rest: false });
+    await command(valueIds[i]).run(ctx);
+    check(`D10.${i} ${valueIds[i]} sets ${valueTicks[i]} ticks`, ran.join() === `setDuration ${valueTicks[i]}`, ran.join());
+  }
+  {
+    const { ctx, ran } = standIn({ count: 1, baseTicks: Q, dots: 0, rest: false });
+    await command('toggleDot').run(ctx);
+    check('D11 the dot on a note without one adds a dot', ran.join() === 'batch dotDuration', ran.join());
+  }
+  {
+    const { ctx, ran } = standIn({ count: 1, baseTicks: Q, dots: 1, rest: false });
+    await command('toggleDot').run(ctx);
+    check('D12 the dot on a dotted note removes it', ran.join() === 'batch undotDuration', ran.join());
+  }
+  // --- the commands of the duration keys ---
+  const keyActions = ['doubleDuration', 'halveDuration', 'dotDuration', 'undotDuration'];
+  const bound = defaultEditorKeys.keys.map((kb) => kb.action);
+  check('K1 each has the id that a key binding has as its action', keyActions.every((id) => bound.includes(id)));
+  for (const id of keyActions) {
+    const { ctx, ran } = standIn({ count: 0, baseTicks: null, dots: 0, rest: false });
+    await command(id).run(ctx);
+    check(`K2 ${id} runs the operation of that name, and is never disabled or lit`,
+      ran.join() === `batch ${id}` && command(id).enabled === undefined && command(id).active === undefined, ran.join());
+  }
+  if (failures > 0) {
+    console.log(`${failures} check(s) failed`);
+    process.exitCode = 1;
+  } else {
+    console.log('all checks passed');
+  }
+})();
