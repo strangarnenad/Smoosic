@@ -13,7 +13,7 @@ import { RebarResult } from './rebar';
 /**
  * supported operations for  {@link SmoOperation.batchSelectionOperation} to change a note's duration
  */
-export type BatchSelectionOperation = 'dotDuration' | 'undotDuration' | 'doubleDuration' | 'halveDuration' | 'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration';
+export type BatchSelectionOperation = 'dotDuration' | 'undotDuration' | 'doubleDuration' | 'halveDuration' | 'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration' | 'setDuration';
 export interface MakeTupletOperation {
     numNotes: number;
     notesOccupied: number;
@@ -122,7 +122,20 @@ export declare class SmoOperation {
     static timeSignatureKeepsLength(score: SmoScore, firstMeasure: number, lastMeasure: number, timeSignature: SmoTimeSignature): boolean;
     private static rangeMeasures;
     static setTimeSignature(score: SmoScore, selections: SmoSelection[], timeSignature: SmoTimeSignature): void;
-    static batchSelectionOperation(score: SmoScore, selections: SmoSelection[], operation: BatchSelectionOperation): void;
+    /**
+     * Run a duration operation on each of the selected notes.  A note that an earlier one has taken
+     * the time of is skipped.
+     * @param param the value for 'setDuration', in ticks.  The other operations take none.
+     */
+    static batchSelectionOperation(score: SmoScore, selections: SmoSelection[], operation: BatchSelectionOperation, param?: number): void;
+    /**
+     * Give a note or a rest this value (4096 is a quarter note).  A longer value takes the time from
+     * the notes after it, as doubleDuration does; if that would cross the barline or the edge of a
+     * tuplet, nothing changes.  A shorter value fills the freed time with copies of the note, as
+     * halveDuration does.
+     * @param stemTicks the value, as it is displayed.  In a tuplet that is the value the note is drawn with.
+     */
+    static setDuration(selection: SmoSelection, stemTicks: number): void;
     static doubleDuration(selection: SmoSelection): boolean;
     static halveDuration(selection: SmoSelection): boolean;
     static makeTuplet(selection: SmoSelection, params: MakeTupletOperation): void;
@@ -198,6 +211,11 @@ export declare class SmoOperation {
      * Remove the dot from dotted grace notes
      */
     static undotGraceNoteDuration(selection: SmoSelection, modifiers: SmoGraceNote[] | SmoGraceNote): void;
+    /**
+     * Give grace notes this value (2048 is an eighth note).  Grace notes are out of time, so no other
+     * note changes.
+     */
+    static setGraceNoteDuration(selection: SmoSelection, modifiers: SmoGraceNote[] | SmoGraceNote, ticks: number): void;
     /**
      * Set the pitch of grace notes from a letter, choosing the octave and accidental nearest the grace note's
      * pitch in the key, as for notes

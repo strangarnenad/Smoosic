@@ -30,7 +30,8 @@ import { SmoTupletTree } from '../data/tuplet';
  * supported operations for  {@link SmoOperation.batchSelectionOperation} to change a note's duration
  */
 export type BatchSelectionOperation = 'dotDuration' | 'undotDuration' | 'doubleDuration' | 'halveDuration' |
-  'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration';
+  'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration' |
+  'setDuration';
 
 export interface MakeTupletOperation {
   numNotes: number,
@@ -379,7 +380,13 @@ export class SmoOperation {
     });
   }
 
-  static batchSelectionOperation(score: SmoScore, selections: SmoSelection[], operation: BatchSelectionOperation) {
+  /**
+   * Run a duration operation on each of the selected notes.  A note that an earlier one has taken
+   * the time of is skipped.
+   * @param param the value for 'setDuration', in ticks.  The other operations take none.
+   */
+  static batchSelectionOperation(score: SmoScore, selections: SmoSelection[], operation: BatchSelectionOperation,
+    param?: number) {
     var measureTicks: { selector: SmoSelector, tickOffset: number }[] = [];
     selections.forEach((selection) => {
       const tm = selection.measure.tickmapForVoice(selection.selector.voice);
@@ -397,9 +404,35 @@ export class SmoOperation {
       if (ix >= 0) {
         const nsel = SmoSelection.noteSelection(score, measureTick.selector.staff, measureTick.selector.measure,
           measureTick.selector.voice, ix);
-        (SmoOperation as any)[operation](nsel);
+        (SmoOperation as any)[operation](nsel, param);
       }
     });
+  }
+  /**
+   * Give a note or a rest this value (4096 is a quarter note).  A longer value takes the time from
+   * the notes after it, as doubleDuration does; if that would cross the barline or the edge of a
+   * tuplet, nothing changes.  A shorter value fills the freed time with copies of the note, as
+   * halveDuration does.
+   * @param stemTicks the value, as it is displayed.  In a tuplet that is the value the note is drawn with.
+   */
+  static setDuration(selection: SmoSelection, stemTicks: number) {
+    const note = selection.note as SmoNote;
+    // batchSelectionOperation calls this by name, so nothing checks that it was given a value
+    if (!stemTicks || stemTicks === note.stemTicks) {
+      return;
+    }
+    const params = {
+      startIndex: selection.selector.tick,
+      measure: selection.measure,
+      voice: selection.selector.voice,
+      newStemTicks: stemTicks
+    };
+    if (stemTicks > note.stemTicks) {
+      SmoStretchNoteActor.apply(params);
+    } else {
+      SmoContractNoteActor.apply(params);
+      SmoBeamer.applyBeams(selection.measure);
+    }
   }
   // ## doubleDuration
   // ## Description
@@ -641,6 +674,16 @@ export class SmoOperation {
       if (mm.dots === 1) {
         mm.ticks = { numerator: mm.ticks.numerator * 2 / 3, denominator: 1, remainder: 0 };
       }
+    });
+  }
+  /**
+   * Give grace notes this value (2048 is an eighth note).  Grace notes are out of time, so no other
+   * note changes.
+   */
+  static setGraceNoteDuration(selection: SmoSelection, modifiers: SmoGraceNote[] | SmoGraceNote, ticks: number) {
+    const ar = Array.isArray(modifiers) ? modifiers : [modifiers];
+    ar.forEach((mm) => {
+      mm.ticks = { numerator: ticks, denominator: 1, remainder: 0 };
     });
   }
   /**

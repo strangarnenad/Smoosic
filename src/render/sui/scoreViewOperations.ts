@@ -1299,6 +1299,43 @@ export class SuiScoreViewOperations extends SuiScoreView {
     await this.renderer.updatePromise();
   }
   /**
+   * Give what is selected a note value: the selected grace notes, or else the selected notes and
+   * rests.  A grace note takes no time, so only the grace note changes.  For a note or a rest, see
+   * {@link SmoOperation.setDuration}.
+   * @param stemTicks the value in ticks, 4096 is a quarter note
+   */
+  async setDuration(stemTicks: number): Promise<void> {
+    const selections = this.tracker.selections;
+    const grace = this.tracker.getSelectedGraceNotes();
+    const current = grace.length ? grace.map((artifact) => (artifact.modifier as SmoGraceNote).tickCount()) :
+      selections.map((selection) => selection.note?.stemTicks);
+    // Everything has this value already: no change, and no step for undo either
+    if (current.every((ticks) => ticks === stemTicks)) {
+      return;
+    }
+    const measureSelections = this.undoTrackerMeasureSelections('set duration');
+    if (grace.length) {
+      grace.forEach((artifact) => {
+        SmoOperation.setGraceNoteDuration(artifact.selection!, artifact.modifier as SmoGraceNote, stemTicks);
+        const altSelection = this._getEquivalentSelection(artifact.selection!);
+        const gn2 = this._getEquivalentGraceNote(altSelection!, artifact.modifier as SmoGraceNote);
+        SmoOperation.setGraceNoteDuration(altSelection!, gn2, stemTicks);
+      });
+      // Keep the grace note selected, as batchDurationOperation does
+      const edit = this._graceEdit();
+      if (edit) {
+        await this._finishGraceEdit(measureSelections, edit.selection.selector, edit.indices);
+        return;
+      }
+    } else {
+      const altAr = this._getEquivalentSelections(selections);
+      SmoOperation.batchSelectionOperation(this.score, selections, 'setDuration', stemTicks);
+      SmoOperation.batchSelectionOperation(this.storeScore, altAr, 'setDuration', stemTicks);
+    }
+    this._renderChangedMeasures(measureSelections);
+    await this.renderer.updatePromise();
+  }
+  /**
    * Toggle selected modifier on selected notes
    * @param modifier 
    * @param ctor parent class constructor (e.g. SmoOrnament)

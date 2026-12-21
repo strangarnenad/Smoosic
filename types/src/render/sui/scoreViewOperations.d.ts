@@ -326,6 +326,13 @@ export declare class SuiScoreViewOperations extends SuiScoreView {
      */
     batchDurationOperation(operation: BatchSelectionOperation): Promise<void>;
     /**
+     * Give what is selected a note value: the selected grace notes, or else the selected notes and
+     * rests.  A grace note takes no time, so only the grace note changes.  For a note or a rest, see
+     * {@link SmoOperation.setDuration}.
+     * @param stemTicks the value in ticks, 4096 is a quarter note
+     */
+    setDuration(stemTicks: number): Promise<void>;
+    /**
      * Toggle selected modifier on selected notes
      * @param modifier
      * @param ctor parent class constructor (e.g. SmoOrnament)
