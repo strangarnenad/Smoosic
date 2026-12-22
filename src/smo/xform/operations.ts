@@ -31,7 +31,7 @@ import { SmoTupletTree } from '../data/tuplet';
  */
 export type BatchSelectionOperation = 'dotDuration' | 'undotDuration' | 'doubleDuration' | 'halveDuration' |
   'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration' |
-  'setDuration';
+  'setDuration' | 'addDot' | 'removeDot';
 
 export interface MakeTupletOperation {
   numNotes: number,
@@ -410,9 +410,10 @@ export class SmoOperation {
   }
   /**
    * Give a note or a rest this value (4096 is a quarter note).  A longer value takes the time from
-   * the notes after it, as doubleDuration does; if that would cross the barline or the edge of a
-   * tuplet, nothing changes.  A shorter value fills the freed time with copies of the note, as
-   * halveDuration does.
+   * the notes after it; what is left of a note it takes only part of becomes rests.  If the value
+   * would cross the barline or the edge of a tuplet, nothing changes.  A shorter value fills the
+   * freed time with rests.  The rests are written as the meter asks (restDurationsForSpan in
+   * measureFill.ts); doubleDuration and halveDuration fill with copies of the note instead.
    * @param stemTicks the value, as it is displayed.  In a tuplet that is the value the note is drawn with.
    */
   static setDuration(selection: SmoSelection, stemTicks: number) {
@@ -425,7 +426,8 @@ export class SmoOperation {
       startIndex: selection.selector.tick,
       measure: selection.measure,
       voice: selection.selector.voice,
-      newStemTicks: stemTicks
+      newStemTicks: stemTicks,
+      rests: true
     };
     if (stemTicks > note.stemTicks) {
       SmoStretchNoteActor.apply(params);
@@ -433,6 +435,23 @@ export class SmoOperation {
       SmoContractNoteActor.apply(params);
       SmoBeamer.applyBeams(selection.measure);
     }
+  }
+  /**
+   * Add a dot to a note or a rest.  The time comes from the notes after it, and what is left of a
+   * note it takes only part of becomes rests, as in {@link SmoOperation.setDuration}.  dotDuration
+   * leaves a copy of the note instead, and refuses when the next note is longer.
+   */
+  static addDot(selection: SmoSelection) {
+    const note = selection.note as SmoNote;
+    SmoOperation.setDuration(selection, SmoMusic.getNextDottedLevel(note.stemTicks));
+  }
+  /**
+   * Remove a dot from a note or a rest.  The freed time becomes a rest, as in
+   * {@link SmoOperation.setDuration}; undotDuration leaves a copy of the note instead.
+   */
+  static removeDot(selection: SmoSelection) {
+    const note = selection.note as SmoNote;
+    SmoOperation.setDuration(selection, SmoMusic.getPreviousDottedLevel(note.stemTicks));
   }
   // ## doubleDuration
   // ## Description

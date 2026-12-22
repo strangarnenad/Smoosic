@@ -19,7 +19,8 @@ import { staffModifierDynamicCtorInit } from '../src/smo/data/staffModifiers';
 import { scoreModifierDynamicCtorInit } from '../src/smo/data/scoreModifiers';
 import { SmoSelector, SmoSelection } from '../src/smo/xform/selections';
 import { SmoOperation } from '../src/smo/xform/operations';
-import { fillRestDurations, MeasureFillType, MeasureFillTypes } from '../src/smo/xform/measureFill';
+import { fillRestDurations, MeasureFillType, MeasureFillTypes, restDurationsForSpan,
+  alignedRestDurations } from '../src/smo/xform/measureFill';
 
 // The smo layer registers its deserialization factories at app start; do the same here
 // without pulling in any UI.
@@ -285,6 +286,88 @@ check('D47 there are three fill types', MeasureFillTypes.length === 3);
   const again = JSON.stringify(SmoScore.deserialize(text).serialize());
   check('S2 a score with no filled measure has the same content after a save and load',
     JSON.stringify(SmoScore.deserialize(again).serialize()) === again);
+}
+
+// --- the rests for a stretch of a measure: restDurationsForSpan and alignedRestDurations ---
+{
+  const W = 16384, H = 8192, Q = 4096, E = 2048, S = 1024, T = 512;
+  const DQ = 6144, DH = 12288;
+  const show = (got: number[] | null): string => got === null ? 'null' : list(got);
+  /** The rests for a stretch of a measure in this meter must be these */
+  const span = (name: string, meter: [number, number], start: number, length: number, expected: number[]) => {
+    const got = show(restDurationsForSpan(ts(meter[0], meter[1]), start, length));
+    check(name, got === list(expected), `${got} vs ${list(expected)}`);
+  };
+  span('R1 4/4 after a 16th on the first beat: a 16th, an eighth, a quarter and a half', [4, 4], S, W - S, [S, E, Q, H]);
+  span('R2 4/4 after a 32nd on the first beat', [4, 4], T, W - T, [T, S, E, Q, H]);
+  span('R3 4/4 after a quarter: a quarter and a half', [4, 4], Q, W - Q, [Q, H]);
+  span('R4 4/4 after a half: a half', [4, 4], H, H, [H]);
+  span('R5 4/4 the second and third beats: two quarters, not a half across the middle', [4, 4], Q, H, [Q, Q]);
+  span('R6 4/4 a stretch that ends inside a beat', [4, 4], Q, E, [E]);
+  span('R7 4/4 from the middle of a beat into the next: two eighths', [4, 4], Q + E, Q, [E, E]);
+  span('R8 4/4 three 16ths from the start of a beat: an eighth and a 16th, no dot', [4, 4], Q, E + S, [E, S]);
+  span('R9 4/4 after a 16th on the second beat, to the end of the beat', [4, 4], Q + S, E + S, [S, E]);
+  span('R10 3/4 after a quarter: two quarters', [3, 4], Q, H, [Q, Q]);
+  span('R11 6/8 after an eighth: two eighths and a dotted quarter', [6, 8], E, DH - E, [E, E, DQ]);
+  span('R12 6/8 after a quarter: an eighth and a dotted quarter', [6, 8], Q, DH - Q, [E, DQ]);
+  span('R13 6/8 after a 16th', [6, 8], S, DH - S, [S, E, E, DQ]);
+  span('R14 9/8 after the first beat: two dotted quarters', [9, 8], DQ, DH, [DQ, DQ]);
+  span('R15 12/8 the second half of the measure: a dotted half', [12, 8], DH, DH, [DH]);
+  span('R16 12/8 after the first beat: a dotted quarter and a dotted half', [12, 8], DQ, DH + DQ, [DQ, DH]);
+  span('R17 2/2 after a quarter: a quarter and a half', [2, 2], Q, W - Q, [Q, H]);
+  span('R18 4/2 after a half: a half and a whole', [4, 2], H, W + H, [H, W]);
+  span('R19 5/8 after an eighth', [5, 8], E, 4 * E, [E, Q, E]);
+  span('R20 nothing to fill', [4, 4], Q, 0, []);
+  check('R21 a length that cannot be written gives null', restDurationsForSpan(ts(4, 4), Q, 100) === null
+    && restDurationsForSpan(ts(4, 4), 100, 28) === null);
+
+  check('A1 after a 16th: a 16th, then an eighth', show(alignedRestDurations(S, E + S)) === list([S, E]), show(alignedRestDurations(S, E + S)));
+  check('A2 from the strong point: an eighth, then a 16th', show(alignedRestDurations(0, E + S)) === list([E, S]), show(alignedRestDurations(0, E + S)));
+  check('A3 an eighth after an eighth', show(alignedRestDurations(E, E)) === list([E]), show(alignedRestDurations(E, E)));
+  check('A4 nothing to fill', show(alignedRestDurations(S, 0)) === '');
+  check('A5 a length that cannot be written gives null', alignedRestDurations(0, 100) === null);
+
+  // Every stretch of every meter, in steps of a 64th
+  const step = 256;
+  const meters: [number, number][] = [[4, 4], [3, 4], [2, 4], [2, 2], [6, 8], [9, 8], [12, 8], [5, 8], [7, 8], [3, 8]];
+  const plain = (value: number): boolean => SmoMusic.durationsDescending.indexOf(value) >= 0;
+  const beatOf = (meter: [number, number]): number => fillRestDurations(ts(meter[0], meter[1]), 'beats')[0];
+  const bad = { total: [] as string[], valid: [] as string[], dotted: [] as string[], crossing: [] as string[] };
+  let stretches = 0;
+  meters.forEach((meter) => {
+    const total = SmoMusic.timeSignatureToTicks(meter[0], meter[1]);
+    const beat = beatOf(meter);
+    for (let start = step; start < total; start += step) {
+      for (let length = step; start + length <= total; length += step) {
+        const where = `${meter[0]}/${meter[1]} ${start}+${length}`;
+        const got = restDurationsForSpan(ts(meter[0], meter[1]), start, length);
+        stretches += 1;
+        if (got === null || sum(got) !== length) {
+          bad.total.push(where);
+          continue;
+        }
+        if (!got.every((dd) => SmoMusic.validDurations[dd] !== undefined)) {
+          bad.valid.push(where);
+        }
+        let at = start;
+        got.forEach((dd) => {
+          // a rest with a dot is one, two or four whole beats of a compound meter
+          if (!plain(dd) && !([1, 2, 4].indexOf(dd / beat) >= 0 && at % beat === 0)) {
+            bad.dotted.push(where);
+          }
+          // a rest that starts inside a beat ends with the beat at the latest
+          if (at % beat !== 0 && (at % beat) + dd > beat) {
+            bad.crossing.push(where);
+          }
+          at += dd;
+        });
+      }
+    }
+  });
+  check(`R22 every stretch adds up to its length (${stretches} stretches)`, bad.total.length === 0, bad.total.slice(0, 5).join(' '));
+  check('R23 every rest has a value that can be drawn', bad.valid.length === 0, bad.valid.slice(0, 5).join(' '));
+  check('R24 a rest has a dot only when it is whole beats of a compound meter', bad.dotted.length === 0, bad.dotted.slice(0, 5).join(' '));
+  check('R25 a rest that starts inside a beat does not cross into the next', bad.crossing.length === 0, bad.crossing.slice(0, 5).join(' '));
 }
 
 if (failures > 0) {

@@ -87,3 +87,68 @@ export const fillRestDurations = (timeSignature: SmoTimeSignature, fill: Measure
   const rv: number[] = new Array(count).fill(unit);
   return rv.concat(greedy(total - count * unit));
 }
+/**
+ * Rests without dots for `length` ticks that begin `offset` ticks after a strong point (the start of
+ * a beat, or of a note in a tuplet).  Each rest starts where a rest of its size belongs, so the short
+ * ones come first: after a 16th come a 16th rest and an eighth rest.
+ * @param offset how far after the strong point the rests begin, in ticks
+ * @param length how long they are together, in ticks
+ * @returns the length of each rest in order, or null when the length cannot be written
+ * @category SmoTransform
+ */
+export const alignedRestDurations = (offset: number, length: number): number[] | null => {
+  const rv: number[] = [];
+  let at = offset;
+  let left = length;
+  while (left > 0) {
+    // the longest plain value that fits and may start here
+    const next = SmoMusic.durationsDescending.find((dd) => dd <= left && at % dd === 0);
+    if (next === undefined) {
+      return null;
+    }
+    rv.push(next);
+    at += next;
+    left -= next;
+  }
+  return rv;
+}
+/**
+ * The rests that fill a stretch of a measure, written as its meter asks.  Part of a beat gets rests
+ * without dots.  A whole beat gets one rest (a dotted one in a compound meter), and two or four beats
+ * share a rest only where such a rest may start: in 4/4 a half rest on the first or the third beat,
+ * not across the middle of the measure.
+ * @param timeSignature the measure's time signature; decides the beat
+ * @param start where the stretch begins, in ticks from the start of the measure
+ * @param length how long it is, in ticks
+ * @returns the length of each rest in order, or null when the stretch cannot be written
+ * @category SmoTransform
+ */
+export const restDurationsForSpan = (timeSignature: SmoTimeSignature, start: number,
+  length: number): number[] | null => {
+  const beat = beatTicks(timeSignature);
+  const end = start + length;
+  const rv: number[] = [];
+  let at = start;
+  while (at < end) {
+    const inBeat = at % beat;
+    if (inBeat === 0 && end - at >= beat) {
+      // Whole beats: one rest for as many beats (1, 2, 4) as may start here and still fit
+      let span = beat;
+      while (at % (span * 2) === 0 && span * 2 <= end - at && SmoMusic.validDurations[span * 2]) {
+        span *= 2;
+      }
+      rv.push(span);
+      at += span;
+    } else {
+      // Part of a beat: up to the end of the beat, or of the stretch
+      const until = Math.min(end, at - inBeat + beat);
+      const part = alignedRestDurations(inBeat, until - at);
+      if (part === null) {
+        return null;
+      }
+      rv.push(...part);
+      at = until;
+    }
+  }
+  return rv;
+}

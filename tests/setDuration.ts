@@ -1,17 +1,19 @@
 /**
  * Headless checks for giving a note, a rest or a grace note a note value: SmoOperation.setDuration,
- * the same through batchSelectionOperation, and SmoOperation.setGraceNoteDuration.
+ * the same through batchSelectionOperation, SmoOperation.addDot and removeDot, and
+ * SmoOperation.setGraceNoteDuration.  Time that a change frees is filled with rests.
  *
  * Run with: npm run test:set-duration
  */
 import { SmoScore } from '../src/smo/data/score';
 import { SmoNote } from '../src/smo/data/note';
-import { SmoGraceNote } from '../src/smo/data/noteModifiers';
+import { SmoMeasure } from '../src/smo/data/measure';
+import { SmoGraceNote, SmoLyric, SmoArticulation } from '../src/smo/data/noteModifiers';
 import { PitchLetter } from '../src/smo/data/common';
 import { SmoOperation } from '../src/smo/xform/operations';
 import { SmoSelection } from '../src/smo/xform/selections';
 import { noteModifierDynamicCtorInit } from '../src/smo/data/noteModifiers';
-import { measureModifierDynamicCtorInit } from '../src/smo/data/measureModifiers';
+import { measureModifierDynamicCtorInit, SmoTimeSignature } from '../src/smo/data/measureModifiers';
 import { staffModifierDynamicCtorInit } from '../src/smo/data/staffModifiers';
 import { scoreModifierDynamicCtorInit } from '../src/smo/data/scoreModifiers';
 
@@ -30,9 +32,9 @@ const check = (name: string, condition: boolean, detail?: string) => {
   }
 };
 
-// whole, half, quarter, eighth, 16th; DQ and DE are the dotted quarter and the dotted eighth
-const W = 16384, H = 8192, Q = 4096, E = 2048, S = 1024;
-const DQ = 6144, DE = 3072;
+// whole, half, quarter, eighth, 16th, 32nd; DH, DQ and DE are the dotted half, quarter and eighth
+const W = 16384, H = 8192, Q = 4096, E = 2048, S = 1024, T = 512;
+const DH = 12288, DQ = 6144, DE = 3072;
 const letters: PitchLetter[] = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
 
 /**
@@ -69,25 +71,57 @@ check('D0 the measure the checks start from is a full 4/4', isFull(quarters()) &
 {
   const score = quarters();
   SmoOperation.setDuration(sel(score, 0), E);
-  check('D1 quarter to eighth: two eighths', valuesOf(score) === `${E},${E},${Q},${Q},${Q}`, valuesOf(score));
-  check('D2 the freed time is filled with a copy of the note', lettersOf(score) === 'ccdef', lettersOf(score));
+  check('D1 quarter to eighth: an eighth and an eighth of freed time', valuesOf(score) === `${E},${E},${Q},${Q},${Q}`, valuesOf(score));
+  check('D2 the freed time is a rest', lettersOf(score) === 'crdef', lettersOf(score));
   check('D3 the measure is still full', isFull(score), `${totalOf(score)}`);
-  check('D4 the two eighths are beamed',
-    measureOf(score).beamGroups.map((bg) => bg.notes.length).join(',') === '2',
-    measureOf(score).beamGroups.map((bg) => bg.notes.length).join(','));
+  check('D4 an eighth and an eighth rest are not a beam group', measureOf(score).beamGroups.length === 0,
+    `${measureOf(score).beamGroups.length}`);
+}
+{
+  // The beamer carries a beam over a rest inside a group of eighths; that is not changed here
+  const score = scoreWith([Q, E, E, H]);
+  SmoOperation.setDuration(sel(score, 0), E);
+  const groups = measureOf(score).beamGroups.map((bg) => bg.notes.map((nn) => nn.isRest() ? 'r' : nn.pitches[0].letter).join(''));
+  check('D4a the measure is beamed again after the change: the eighth, the new rest and the two eighths',
+    lettersOf(score) === 'crdef' && groups.join(' ') === 'crde', `${lettersOf(score)} / ${groups.join(' ')}`);
 }
 {
   const score = quarters();
   SmoOperation.setDuration(sel(score, 0), S);
-  check('D5 quarter to 16th: a 16th and one dotted eighth', valuesOf(score) === `${S},${DE},${Q},${Q},${Q}`, valuesOf(score));
-  check('D6 both have the pitch of the quarter', lettersOf(score) === 'ccdef', lettersOf(score));
+  check('D5 quarter to 16th: a 16th, then a 16th rest and an eighth rest, no dot',
+    valuesOf(score) === `${S},${S},${E},${Q},${Q},${Q}`, valuesOf(score));
+  check('D6 the quarter keeps its pitch and the freed time is rests', lettersOf(score) === 'crrdef', lettersOf(score));
   check('D7 the measure is still full', isFull(score), `${totalOf(score)}`);
 }
 {
   const score = scoreWith([DQ, E, H]);
   SmoOperation.setDuration(sel(score, 0), Q);
-  check('D8 dotted quarter to quarter: a quarter and an eighth', valuesOf(score) === `${Q},${E},${E},${H}`, valuesOf(score));
-  check('D9 the notes after it are not changed', lettersOf(score) === 'ccde', lettersOf(score));
+  check('D8 dotted quarter to quarter: a quarter and an eighth rest', valuesOf(score) === `${Q},${E},${E},${H}`, valuesOf(score));
+  check('D9 the notes after it are not changed', lettersOf(score) === 'crde', lettersOf(score));
+}
+{
+  const score = scoreWith([W]);
+  SmoOperation.setDuration(sel(score, 0), S);
+  check('D9a whole to 16th: a 16th rest, an eighth rest, a quarter rest and a half rest',
+    valuesOf(score) === `${S},${S},${E},${Q},${H}` && lettersOf(score) === 'crrrr' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = scoreWith([W]);
+  SmoOperation.setDuration(sel(score, 0), T);
+  check('D9b whole to 32nd: every rest starts where a rest of its size belongs',
+    valuesOf(score) === `${T},${T},${S},${E},${Q},${H}` && lettersOf(score) === 'crrrrr' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = quarters();
+  SmoOperation.setDuration(sel(score, 1), S);
+  check('D9c a quarter on the second beat to 16th: the rests stay in that beat',
+    valuesOf(score) === `${Q},${S},${S},${E},${Q},${Q}` && lettersOf(score) === 'cdrref', `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = scoreWith([H, H]);
+  SmoOperation.setDuration(sel(score, 0), E);
+  check('D9d half to eighth: an eighth rest ends the beat, a quarter rest is the next beat',
+    valuesOf(score) === `${E},${E},${Q},${H}` && lettersOf(score) === 'crrd', `${valuesOf(score)} ${lettersOf(score)}`);
 }
 
 // --- a longer value ---
@@ -167,9 +201,20 @@ const tripletScore = (): SmoScore => {
 {
   const score = tripletScore();
   SmoOperation.setDuration(sel(score, 0), S);
-  check('D23 a triplet eighth to 16th: two 16ths in the triplet',
-    valuesOf(score) === `${S},${S},${E},${E},${Q},${Q},${Q}` && notesOf(score).slice(0, 4).every((nn) => nn.isTuplet), valuesOf(score));
+  check('D23 a triplet eighth to 16th: a 16th and a 16th rest in the triplet',
+    valuesOf(score) === `${S},${S},${E},${E},${Q},${Q},${Q}` && lettersOf(score) === 'crccdef'
+    && notesOf(score).slice(0, 4).every((nn) => nn.isTuplet) && !notesOf(score)[4].isTuplet, `${valuesOf(score)} ${lettersOf(score)}`);
   check('D24 the measure is still full', isFull(score), `${totalOf(score)}`);
+}
+{
+  // three quarters in the time of a half
+  const score = scoreWith([H, H]);
+  SmoOperation.makeTuplet(sel(score, 0), { numNotes: 3, notesOccupied: 2, ratioed: false, bracketed: true });
+  SmoOperation.setDuration(sel(score, 0), S);
+  check('D24a a triplet quarter to 16th: a 16th rest and an eighth rest, split from where the note starts',
+    valuesOf(score) === `${S},${S},${E},${Q},${Q},${H}` && lettersOf(score) === 'crrccd', `${valuesOf(score)} ${lettersOf(score)}`);
+  check('D24b the rests are in the triplet and the measure is still full',
+    notesOf(score).slice(0, 5).every((nn) => nn.isTuplet) && !notesOf(score)[5].isTuplet && isFull(score), `${totalOf(score)}`);
 }
 {
   const score = tripletScore();
@@ -188,8 +233,8 @@ const tripletScore = (): SmoScore => {
 {
   const score = scoreWith([H, H]);
   SmoOperation.batchSelectionOperation(score, [sel(score, 0), sel(score, 1)], 'setDuration', Q);
-  check('D27 two selected halves to quarter: four quarters',
-    valuesOf(score) === `${Q},${Q},${Q},${Q}` && lettersOf(score) === 'ccdd', `${valuesOf(score)} ${lettersOf(score)}`);
+  check('D27 two selected halves to quarter: each is a quarter and a quarter rest',
+    valuesOf(score) === `${Q},${Q},${Q},${Q}` && lettersOf(score) === 'crdr', `${valuesOf(score)} ${lettersOf(score)}`);
 }
 {
   const score = quarters();
@@ -197,6 +242,163 @@ const tripletScore = (): SmoScore => {
   check('D28 several notes and no value: nothing changes', valuesOf(score) === `${Q},${Q},${Q},${Q}` && isFull(score), valuesOf(score));
   SmoOperation.batchSelectionOperation(score, [sel(score, 0)], 'halveDuration');
   check('D29 the operations that take no value work as before', valuesOf(score) === `${E},${E},${Q},${Q},${Q}`, valuesOf(score));
+}
+
+// --- what is left of a note that a longer value takes only part of ---
+{
+  const score = scoreWith([Q, H, Q]);
+  SmoOperation.setDuration(sel(score, 0), H);
+  check('L1 quarter to half before a half: the half is gone and what is left of it is a quarter rest',
+    valuesOf(score) === `${H},${Q},${Q}` && lettersOf(score) === 'cre' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = scoreWith([E, H, Q, E]);
+  SmoOperation.setDuration(sel(score, 0), Q);
+  check('L2 what is left is written by the beat: a quarter rest and an eighth rest, not a dotted quarter',
+    valuesOf(score) === `${Q},${Q},${E},${Q},${E}` && lettersOf(score) === 'crref' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = scoreWith([Q, H, Q]);
+  notesOf(score)[0].makeRest();
+  SmoOperation.setDuration(sel(score, 0), H);
+  check('L3 a rest made longer: what is left is a rest too',
+    valuesOf(score) === `${H},${Q},${Q}` && lettersOf(score) === 'rre', `${valuesOf(score)} ${lettersOf(score)}`);
+}
+
+// --- the rests that fill freed time ---
+{
+  const score = quarters();
+  const note = notesOf(score)[0];
+  note.addLyric(new SmoLyric(SmoLyric.defaults));
+  note.toggleArticulation(new SmoArticulation(SmoArticulation.defaults));
+  SmoOperation.addGraceNote(sel(score, 0), new SmoGraceNote({
+    pitches: [{ letter: 'g', accidental: 'n', octave: 4 }], ticks: { numerator: E, denominator: 1, remainder: 0 }
+  }), 0);
+  SmoOperation.setDuration(sel(score, 0), S);
+  const [changed, ...others] = notesOf(score);
+  const rests = others.slice(0, 2);
+  check('F1 the note keeps its lyric, articulation and grace note',
+    changed.getTrueLyrics().length === 1 && changed.articulations.length === 1 && changed.graceNotes.length === 1);
+  check('F2 the rests have none of them', rests.every((rr) => rr.isRest() && rr.getTrueLyrics().length === 0
+    && rr.articulations.length === 0 && rr.graceNotes.length === 0 && rr.textModifiers.length === 0));
+  const restPitch = SmoMeasure.defaultPitchForClef['treble'];
+  check('F3 the rests sit where a rest sits in the clef, not at the pitch of the note',
+    rests.every((rr) => rr.pitches.length === 1 && rr.pitches[0].letter === restPitch.letter && rr.pitches[0].octave === restPitch.octave
+      && rr.clef === changed.clef), JSON.stringify(rests.map((rr) => rr.pitches)));
+  check('F4 each note and rest has its own id', new Set(notesOf(score).map((nn) => nn.attrs.id)).size === notesOf(score).length);
+  const back = SmoScore.deserialize(JSON.stringify(score.serialize()));
+  check('F5 the rests survive a save and load', valuesOf(back) === valuesOf(score) && lettersOf(back) === 'crrdef',
+    `${valuesOf(back)} ${lettersOf(back)}`);
+}
+{
+  const score = scoreWith([W]);
+  notesOf(score)[0].makeRest();
+  SmoOperation.setDuration(sel(score, 0), Q);
+  check('F6 a whole rest to quarter: a quarter rest and a half rest follow',
+    valuesOf(score) === `${Q},${Q},${H}` && lettersOf(score) === 'rrr' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+
+// --- other meters, and a pickup ---
+/** A score whose first measure has this meter and notes of these values */
+const scoreIn = (actualBeats: number, beatDuration: number, values: number[]): SmoScore => {
+  const score = scoreWith(values);
+  const params = SmoTimeSignature.defaults;
+  params.times = [{ actualBeats, beatDuration }];
+  measureOf(score).timeSignature = new SmoTimeSignature(params);
+  return score;
+};
+{
+  const score = scoreIn(6, 8, [DH]);
+  SmoOperation.setDuration(sel(score, 0), E);
+  check('M1 6/8, a dotted half to eighth: two eighth rests end the beat, a dotted quarter rest is the next',
+    valuesOf(score) === `${E},${E},${E},${DQ}` && lettersOf(score) === 'crrr' && totalOf(score) === DH, `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = scoreIn(3, 4, [DH]);
+  SmoOperation.setDuration(sel(score, 0), Q);
+  check('M2 3/4, a dotted half to quarter: two quarter rests',
+    valuesOf(score) === `${Q},${Q},${Q}` && lettersOf(score) === 'crr' && totalOf(score) === DH, `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  // The last beat and a half of a 4/4 measure: the dotted quarter starts on the second half of beat 3
+  const score = scoreWith([DQ]);
+  check('M3 the measure the pickup check starts from is a pickup', measureOf(score).isPickup());
+  SmoOperation.setDuration(sel(score, 0), E);
+  check('M4 in a pickup the beats are counted from the end: the freed time is beat 4, one quarter rest',
+    valuesOf(score) === `${E},${Q}` && lettersOf(score) === 'cr' && totalOf(score) === DQ, `${valuesOf(score)} ${lettersOf(score)}`);
+}
+
+// --- the dot ---
+{
+  const score = quarters();
+  SmoOperation.addDot(sel(score, 0));
+  check('T1 a dot on a quarter before a quarter: what is left of the second quarter is an eighth rest',
+    valuesOf(score) === `${DQ},${E},${Q},${Q}` && lettersOf(score) === 'cref' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = scoreWith([Q, H, Q]);
+  SmoOperation.addDot(sel(score, 0));
+  check('T2 a dot on a quarter before a half: the half is gone, an eighth rest and a quarter rest are left',
+    valuesOf(score) === `${DQ},${E},${Q},${Q}` && lettersOf(score) === 'crre' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = quarters();
+  SmoOperation.addDot(sel(score, 3));
+  check('T3 a dot on the last note would cross the barline: nothing changes',
+    valuesOf(score) === `${Q},${Q},${Q},${Q}` && lettersOf(score) === 'cdef', valuesOf(score));
+}
+{
+  const score = scoreWith([DQ, E, H]);
+  SmoOperation.removeDot(sel(score, 0));
+  check('T4 the dot off a dotted quarter: a quarter and an eighth rest',
+    valuesOf(score) === `${Q},${E},${E},${H}` && lettersOf(score) === 'crde' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = quarters();
+  const before = notesOf(score).slice();
+  SmoOperation.removeDot(sel(score, 0));
+  check('T5 the dot off a note that has none: nothing changes',
+    notesOf(score).length === 4 && notesOf(score).every((nn, ix) => nn === before[ix]));
+}
+{
+  const score = scoreWith([DQ, E, H]);
+  notesOf(score)[0].makeRest();
+  SmoOperation.removeDot(sel(score, 0));
+  check('T6 the dot off a dotted quarter rest: a quarter rest and an eighth rest',
+    valuesOf(score) === `${Q},${E},${E},${H}` && lettersOf(score) === 'rrde', `${valuesOf(score)} ${lettersOf(score)}`);
+}
+{
+  const score = quarters();
+  SmoOperation.batchSelectionOperation(score, [sel(score, 0), sel(score, 2)], 'addDot');
+  check('T7 a dot on two selected quarters', valuesOf(score) === `${DQ},${E},${DQ},${E}` && lettersOf(score) === 'crer',
+    `${valuesOf(score)} ${lettersOf(score)}`);
+  SmoOperation.batchSelectionOperation(score, [sel(score, 0), sel(score, 2)], 'removeDot');
+  check('T8 and off again: each is a quarter with two eighth rests after it',
+    valuesOf(score) === `${Q},${E},${E},${Q},${E},${E}` && lettersOf(score) === 'crrerr' && isFull(score), `${valuesOf(score)} ${lettersOf(score)}`);
+}
+
+// --- the operations of the duration keys still fill with copies of the note ---
+{
+  const halved = quarters();
+  SmoOperation.halveDuration(sel(halved, 0));
+  check('K1 halveDuration: two eighths of the same pitch', valuesOf(halved) === `${E},${E},${Q},${Q},${Q}` && lettersOf(halved) === 'ccdef',
+    `${valuesOf(halved)} ${lettersOf(halved)}`);
+  const doubled = scoreWith([Q, H, Q]);
+  SmoOperation.doubleDuration(sel(doubled, 0));
+  check('K2 doubleDuration: what is left of the half is a copy of the note', valuesOf(doubled) === `${H},${Q},${Q}` && lettersOf(doubled) === 'cce',
+    `${valuesOf(doubled)} ${lettersOf(doubled)}`);
+  const dotted = quarters();
+  SmoOperation.dotDuration(sel(dotted, 0));
+  check('K3 dotDuration: what is left of the next quarter is a copy of the note', valuesOf(dotted) === `${DQ},${E},${Q},${Q}` && lettersOf(dotted) === 'ccef',
+    `${valuesOf(dotted)} ${lettersOf(dotted)}`);
+  const refused = scoreWith([Q, H, Q]);
+  SmoOperation.dotDuration(sel(refused, 0));
+  check('K4 dotDuration before a longer note: nothing changes', valuesOf(refused) === `${Q},${H},${Q}` && lettersOf(refused) === 'cde',
+    `${valuesOf(refused)} ${lettersOf(refused)}`);
+  const undotted = scoreWith([DQ, E, H]);
+  SmoOperation.undotDuration(sel(undotted, 0));
+  check('K5 undotDuration: a quarter and an eighth of the same pitch', valuesOf(undotted) === `${Q},${E},${E},${H}` && lettersOf(undotted) === 'ccde',
+    `${valuesOf(undotted)} ${lettersOf(undotted)}`);
 }
 
 // --- grace notes ---

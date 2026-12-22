@@ -13,7 +13,7 @@ import { RebarResult } from './rebar';
 /**
  * supported operations for  {@link SmoOperation.batchSelectionOperation} to change a note's duration
  */
-export type BatchSelectionOperation = 'dotDuration' | 'undotDuration' | 'doubleDuration' | 'halveDuration' | 'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration' | 'setDuration';
+export type BatchSelectionOperation = 'dotDuration' | 'undotDuration' | 'doubleDuration' | 'halveDuration' | 'doubleGraceNoteDuration' | 'halveGraceNoteDuration' | 'dotGraceNoteDuration' | 'undotGraceNoteDuration' | 'setDuration' | 'addDot' | 'removeDot';
 export interface MakeTupletOperation {
     numNotes: number;
     notesOccupied: number;
@@ -130,12 +130,24 @@ export declare class SmoOperation {
     static batchSelectionOperation(score: SmoScore, selections: SmoSelection[], operation: BatchSelectionOperation, param?: number): void;
     /**
      * Give a note or a rest this value (4096 is a quarter note).  A longer value takes the time from
-     * the notes after it, as doubleDuration does; if that would cross the barline or the edge of a
-     * tuplet, nothing changes.  A shorter value fills the freed time with copies of the note, as
-     * halveDuration does.
+     * the notes after it; what is left of a note it takes only part of becomes rests.  If the value
+     * would cross the barline or the edge of a tuplet, nothing changes.  A shorter value fills the
+     * freed time with rests.  The rests are written as the meter asks (restDurationsForSpan in
+     * measureFill.ts); doubleDuration and halveDuration fill with copies of the note instead.
      * @param stemTicks the value, as it is displayed.  In a tuplet that is the value the note is drawn with.
      */
     static setDuration(selection: SmoSelection, stemTicks: number): void;
+    /**
+     * Add a dot to a note or a rest.  The time comes from the notes after it, and what is left of a
+     * note it takes only part of becomes rests, as in {@link SmoOperation.setDuration}.  dotDuration
+     * leaves a copy of the note instead, and refuses when the next note is longer.
+     */
+    static addDot(selection: SmoSelection): void;
+    /**
+     * Remove a dot from a note or a rest.  The freed time becomes a rest, as in
+     * {@link SmoOperation.setDuration}; undotDuration leaves a copy of the note instead.
+     */
+    static removeDot(selection: SmoSelection): void;
     static doubleDuration(selection: SmoSelection): boolean;
     static halveDuration(selection: SmoSelection): boolean;
     static makeTuplet(selection: SmoSelection, params: MakeTupletOperation): void;

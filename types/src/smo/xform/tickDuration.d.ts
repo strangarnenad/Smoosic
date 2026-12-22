@@ -50,6 +50,8 @@ export interface SmoContractNoteParams {
     measure: SmoMeasure;
     voice: number;
     newStemTicks: number;
+    /** fill freed time with rests, written as the meter asks, instead of copies of the note */
+    rests?: boolean;
 }
 /**
  * Contract the duration of a note, filling in the space with another note
@@ -61,6 +63,7 @@ export declare class SmoContractNoteActor extends TickIteratorBase {
     newStemTicks: number;
     measure: SmoMeasure;
     voice: number;
+    rests: boolean;
     constructor(params: SmoContractNoteParams);
     static apply(params: SmoContractNoteParams): void;
     iterateOverTick(note: SmoNote, tickmap: TickMap, index: number): SmoNote | SmoNote[] | null;
@@ -79,6 +82,8 @@ export interface SmoStretchNoteParams {
     measure: SmoMeasure;
     voice: number;
     newStemTicks: number;
+    /** what is left of a note that is only partly taken becomes rests, written as the meter asks, instead of copies of the note */
+    rests?: boolean;
 }
 /**
  * increase the length of a note, removing future notes in the measure as required
@@ -92,6 +97,7 @@ export declare class SmoStretchNoteActor extends TickIteratorBase {
     notes: SmoNote[];
     notesToInsert: SmoNote[];
     numberOfNotesToDelete: number;
+    rests: boolean;
     constructor(params: SmoStretchNoteParams);
     private calculateNewTicks;
     private determineNotesToDelete;

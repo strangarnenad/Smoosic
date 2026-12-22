@@ -19,3 +19,25 @@ export declare const MeasureFillTypes: MeasureFillType[];
  * @category SmoTransform
  */
 export declare const fillRestDurations: (timeSignature: SmoTimeSignature, fill: MeasureFillType, totalTicks?: number) => number[];
+/**
+ * Rests without dots for `length` ticks that begin `offset` ticks after a strong point (the start of
+ * a beat, or of a note in a tuplet).  Each rest starts where a rest of its size belongs, so the short
+ * ones come first: after a 16th come a 16th rest and an eighth rest.
+ * @param offset how far after the strong point the rests begin, in ticks
+ * @param length how long they are together, in ticks
+ * @returns the length of each rest in order, or null when the length cannot be written
+ * @category SmoTransform
+ */
+export declare const alignedRestDurations: (offset: number, length: number) => number[] | null;
+/**
+ * The rests that fill a stretch of a measure, written as its meter asks.  Part of a beat gets rests
+ * without dots.  A whole beat gets one rest (a dotted one in a compound meter), and two or four beats
+ * share a rest only where such a rest may start: in 4/4 a half rest on the first or the third beat,
+ * not across the middle of the measure.
+ * @param timeSignature the measure's time signature; decides the beat
+ * @param start where the stretch begins, in ticks from the start of the measure
+ * @param length how long it is, in ticks
+ * @returns the length of each rest in order, or null when the stretch cannot be written
+ * @category SmoTransform
+ */
+export declare const restDurationsForSpan: (timeSignature: SmoTimeSignature, start: number, length: number) => number[] | null;

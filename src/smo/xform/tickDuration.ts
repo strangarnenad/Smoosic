@@ -4,8 +4,55 @@ import { SmoNote, TupletInfo } from '../data/note';
 import { SmoTuplet, SmoTupletTree } from '../data/tuplet';
 import { SmoMusic } from '../data/music';
 import { SmoMeasure, SmoVoice } from '../data/measure';
-import { Ticks } from '../data/common';
+import { Clef, Ticks } from '../data/common';
 import { TickMap } from './tickMap';
+import { alignedRestDurations, restDurationsForSpan } from './measureFill';
+
+/**
+ * The values of the rests for time that a change of `note` frees.  `from` and `length` are stem
+ * ticks; `from` is counted from the start of the note.
+ * @param measure the measure the note is in
+ * @param noteStart where the note starts, in ticks from the start of the measure
+ * @param note the note that is being made shorter or longer
+ * @param from where the freed time begins
+ * @param length how long the freed time is
+ * @returns the stem ticks of each rest in order, or null when the time cannot be written as rests
+ */
+const restValues = (measure: SmoMeasure, noteStart: number, note: SmoNote, from: number,
+  length: number): number[] | null => {
+  // Inside a tuplet the beats of the measure do not apply: the note's own start is the strong point
+  if (note.isTuplet) {
+    return alignedRestDurations(from, length);
+  }
+  // A pickup measure holds the last beats of a measure, so its beats are counted from the end
+  const full = SmoMusic.timeSignatureToTicks(measure.timeSignature.actualBeats, measure.timeSignature.beatDuration);
+  const pickup = measure.isPickup() ? full - measure.getTicksFromVoice(0) : 0;
+  return restDurationsForSpan(measure.timeSignature, pickup + noteStart + from, length);
+}
+
+/**
+ * The rest that fills freed time.  A rest is copied.  For a note a new rest is made, so nothing that
+ * belongs to the note (pitches, lyrics, articulations, ornaments, grace notes) comes along.
+ * @param source the note or rest whose time was freed
+ * @param ticks the length of the rest
+ * @param stemTicks the value the rest is drawn with
+ */
+const fillRest = (source: SmoNote, ticks: Ticks, stemTicks: number): SmoNote => {
+  if (source.isRest()) {
+    return SmoNote.cloneWithDuration(source, ticks, stemTicks);
+  }
+  const params = SmoNote.defaults;
+  params.noteType = 'r';
+  params.clef = source.clef;
+  params.pitches = [JSON.parse(JSON.stringify(SmoMeasure.defaultPitchForClef[source.clef as Clef]))];
+  params.ticks = ticks;
+  params.stemTicks = stemTicks;
+  params.beamBeats = source.beamBeats;
+  params.isCue = source.isCue;
+  // a rest in a tuplet stays in the tuplet
+  params.tupletId = source.tupletId;
+  return new SmoNote(params);
+}
 
 /**
  * Abstract class for classes that modifiy duration.
@@ -114,7 +161,9 @@ export interface SmoContractNoteParams {
   startIndex: number,
   measure: SmoMeasure,
   voice: number,
-  newStemTicks: number
+  newStemTicks: number,
+  /** fill freed time with rests, written as the meter asks, instead of copies of the note */
+  rests?: boolean
 }
 /**
  * Contract the duration of a note, filling in the space with another note
@@ -126,12 +175,14 @@ export class SmoContractNoteActor extends TickIteratorBase {
   newStemTicks: number;
   measure: SmoMeasure;
   voice: number;
+  rests: boolean;
   constructor(params: SmoContractNoteParams) {
     super();
     this.startIndex = params.startIndex;
     this.measure = params.measure;
     this.voice = params.voice;
     this.newStemTicks = params.newStemTicks;
+    this.rests = params.rests ?? false;
   }
   static apply(params: SmoContractNoteParams) {
     const actor = new SmoContractNoteActor(params);
@@ -159,12 +210,18 @@ export class SmoContractNoteActor extends TickIteratorBase {
         if (remainderStemTicks < 128) {
           return null;
         }
-        const lmap = SmoMusic.gcdMap(remainderStemTicks);
+        const lmap = this.rests ?
+          restValues(this.measure, tickmap.durationMap[index], note, this.newStemTicks, remainderStemTicks) :
+          SmoMusic.gcdMap(remainderStemTicks);
+        // the freed time cannot be written as rests: no change
+        if (lmap === null) {
+          return null;
+        }
 
         lmap.forEach((stemTick) => {
           const numerator = stemTick * multiplier;
-          const nnote = SmoNote.cloneWithDuration(note, {numerator: Math.floor(numerator), denominator: 1, remainder: numerator % 1}, stemTick);
-          notes.push(nnote);
+          const ticks: Ticks = { numerator: Math.floor(numerator), denominator: 1, remainder: numerator % 1 };
+          notes.push(this.rests ? fillRest(note, ticks, stemTick) : SmoNote.cloneWithDuration(note, ticks, stemTick));
         });
       }
       //accumulate all remainders in the first note
@@ -197,7 +254,9 @@ export interface SmoStretchNoteParams {
   startIndex: number,
   measure: SmoMeasure,
   voice: number,
-  newStemTicks: number
+  newStemTicks: number,
+  /** what is left of a note that is only partly taken becomes rests, written as the meter asks, instead of copies of the note */
+  rests?: boolean
 }
 /**
  * increase the length of a note, removing future notes in the measure as required
@@ -211,12 +270,14 @@ export class SmoStretchNoteActor extends TickIteratorBase {
   notes: SmoNote[];
   notesToInsert: SmoNote[] = [];
   numberOfNotesToDelete: number = 0;
+  rests: boolean;
   constructor(params: SmoStretchNoteParams) {
     super();
     this.startIndex = params.startIndex;
     this.measure = params.measure;
     this.voice = params.voice;
     this.newStemTicks = params.newStemTicks;
+    this.rests = params.rests ?? false;
     this.notes = this.measure.voices[this.voice].notes;
 
     const originalNote: SmoNote = this.notes[this.startIndex];
@@ -288,13 +349,22 @@ export class SmoStretchNoteActor extends TickIteratorBase {
         remainingTicks = 0;
     }
     if (remainingTicks >= 0) {
+      const tickMap = this.rests ?
+        restValues(this.measure, this.measure.tickmapForVoice(this.voice).durationMap[this.startIndex], originalNote,
+          this.newStemTicks, remainingTicks) :
+        SmoMusic.gcdMap(remainingTicks);
+      // What is left cannot be written as rests: nothing to insert, so no change
+      if (tickMap === null) {
+        this.numberOfNotesToDelete = 0;
+        return;
+      }
       this.notesToInsert.push(replacingNote);
 
-      const tickMap = SmoMusic.gcdMap(remainingTicks);
       tickMap.forEach((stemTick) => {
         const numerator = stemTick * multiplier;
-        const newNote = SmoNote.cloneWithDuration(originalNote, {numerator: Math.floor(numerator), denominator: 1, remainder: numerator % 1}, stemTick)
-        this.notesToInsert.push(newNote);
+        const ticks: Ticks = { numerator: Math.floor(numerator), denominator: 1, remainder: numerator % 1 };
+        this.notesToInsert.push(this.rests ? fillRest(originalNote, ticks, stemTick) :
+          SmoNote.cloneWithDuration(originalNote, ticks, stemTick));
       });
 
       // Adjust tuplet indexes due to note insertion/deletion
