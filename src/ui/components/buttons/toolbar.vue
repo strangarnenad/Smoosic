@@ -25,7 +25,9 @@ const getId = (command: SuiCommand) => `${props.domId}-${command.id}`;
   <div class="ribbon-host" :id="domId">
     <div class="ribbon ribbon-tools" role="toolbar" :aria-label="label">
       <template v-for="(group, index) in groups" :key="index">
-        <span v-if="index > 0" class="ribbon-sep"></span>
+        <!-- A line before every group but the first.  Not `index > 0`: the build checks the template's types
+             without knowing that `groups` is a list, takes the index for a string and reports an error. -->
+        <span v-if="group !== groups[0]" class="ribbon-sep"></span>
         <!-- mousedown is stopped so that a click leaves the keyboard focus where it is, on the score -->
         <button v-for="command in group" :key="command.id" type="button" class="rbtn"
           :id="getId(command)"
