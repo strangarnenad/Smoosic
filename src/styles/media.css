@@ -264,7 +264,7 @@ body.printing .media div.d-flex
 }
 
 @media print {
-    .controls-left,.controls-top,.testTitle {
+    .controls-left,.controls-top,.controls-tools,.testTitle {
        display:none;
     }
 

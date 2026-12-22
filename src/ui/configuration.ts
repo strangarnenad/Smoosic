@@ -28,4 +28,5 @@ export interface SmoUiConfiguration {
   idleRedrawTime: number,
   leftControls?: HTMLElement | string;
   topControls?: HTMLElement | string;
+  toolControls?: HTMLElement | string;
 }

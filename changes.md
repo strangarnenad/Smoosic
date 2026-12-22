@@ -1,6 +1,14 @@
 <sub>[Github site](https://github.com/smoosic) | [change notes](https://smoosic.github.io//Smoosic/changes.html) | [application](https://smoosic.github.io//Smoosic/release/html/smoosic.html)<sub> 
 
 
+## 12-22-2026
+A toolbar of note values, and commands that keys and buttons share.
+
+* **Duration toolbar.** A row under the top ribbon has a button for each note value from whole to 32nd, and one for the dot. The value of what is selected is lit, whether that is a note, a rest or a grace note. While a rest is selected the buttons show rests. A click gives what is selected that value: a longer value takes the time from the notes after it, a shorter one fills the freed time with copies of the note, as the `.` and `,` keys do. A value that would cross the barline or the edge of a tuplet changes nothing. With a grace note selected only the grace note changes.
+* **Commands.** A command is defined once (`src/ui/commands`): an id, a label, an icon, what it runs, and optionally whether it is enabled and whether a control for it is lit. A key binding whose `action` is the id of a command runs it, and a toolbar button asks the same command for its state. The duration keys (`,` `.` `<` `>`) run commands now, and do what they did.
+* **Configuration.** `toolbarLayout` lists the buttons of the toolbar as groups of command ids; an empty list means no toolbar. `toolControls` is the element it goes in.
+* **API change.** New: `SmoOperation.setDuration`, `SmoOperation.setGraceNoteDuration`, `SuiScoreViewOperations.setDuration`, `SuiCommands`, `durationCommands`, `createToolbar`, `SuiMapper.selectionState` with `updateSelectionState`, and `selectionStateOf`. `SmoOperation.batchSelectionOperation` takes an optional value for the operation.
+
 ## 12-20-2026
 Dragging a pitch on the note entry caret no longer selects the dragged note again.
 

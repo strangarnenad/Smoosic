@@ -34,6 +34,16 @@ export class defaultRibbonLayout {
   static get displayIds() {
     return ['setView','refresh', 'zoomout', 'zoomin', 'playButton2', 'stopButton2', 'keySignature', 'ribbonTempo', 'ribbonTime', 'selectPart'];
   }
+  /**
+   * The toolbar under the top ribbon: groups of command ids (see SuiCommands).  A line is drawn
+   * between two groups.
+   */
+  static get toolbar(): string[][] {
+    return [
+      ['durationWhole', 'durationHalf', 'durationQuarter', 'duration8th', 'duration16th', 'duration32nd'],
+      ['toggleDot']
+    ];
+  }
   static get displayButtons(): ButtonDefinition[] {
     return [{
       leftText: 'View',

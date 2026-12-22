@@ -154,6 +154,7 @@ export * from '../smo/xform/tickMap';
 export * from '../smo/xform/undo';
 export * from '../ui/buttons/button';
 export * from '../ui/buttons/ribbon';
+export * from '../ui/buttons/toolbar';
 export * from '../ui/commands/command';
 export * from '../ui/commands/durationCommands';
 export * from '../ui/common';
@@ -256,6 +257,7 @@ export declare const Smo: {
     CompleteNotifier: typeof CompleteNotifier;
     SuiCommands: typeof SuiCommands;
     durationCommands: import("../ui/commands/command").SuiCommand[];
+    createToolbar: (container: string | HTMLElement, groups: string[][], view: SuiScoreViewOperations) => void;
     SuiMenuManager: typeof SuiMenuManager;
     SuiMenuBase: typeof SuiMenuBase;
     SuiMenuCustomizer: (fcn: import("../ui/menus/menu").customizeMenuOptionsFcn, ctor: string) => void;

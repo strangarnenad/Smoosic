@@ -337,6 +337,11 @@ body.showAttributeDialog.textEditor .overlay {
     color: var(--color-neutral-700);
 }
 .bv.sm { font-size: 18px; }
+/* A note as an icon.  The glyph's own middle is its head, with the stem above it: lowered, so that
+   head and stem together are in the middle, and the heads of a row of notes are on one line. */
+.bv.note {
+  transform: translateY(0.375em);
+}
 .bv.oversize {
   font-size: 1rem;
 }

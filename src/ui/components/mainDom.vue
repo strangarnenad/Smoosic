@@ -88,6 +88,8 @@ watch ((dialogNotifiers.splashTimer), (newVal) => {
         </div>
         <div class="controls-top" id="controls-top">
         </div>
+        <div class="controls-tools" id="controls-tools">
+        </div>
       </div>
       <div class="media" id="media">
         <div class="flex-lg-column musicRelief scrollContainer" :class="{ horizontal: displayMode === 'horizontal' }" 

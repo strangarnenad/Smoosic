@@ -551,6 +551,18 @@ button.hover-text .ribbon-button-hotkey {
     border-color: var(--color-accent-700);
     color: #fff;
 }
+.rbtn:disabled {
+    opacity: .4;
+    cursor: default;
+}
+/* The toolbar under the ribbon: a lower row of the same buttons */
+.ribbon-tools {
+    height: 40px;
+}
+/* The augmentation dot is drawn at the size it has beside a note: too small for a button of its own */
+.ribbon-tools .bv-augmentationDot {
+    transform: scale(2.4);
+}
 .ribbon-sep {
     flex: none;
     width: 1px;

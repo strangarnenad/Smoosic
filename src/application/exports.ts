@@ -15,6 +15,7 @@ import { SmoTranslationEditor } from '../ui/i18n/translationEditor';
 import { SmoConfiguration } from './configuration';
 import { RibbonLayout, ModalComponent, CompleteNotifier, RibbonDefinition, replaceVueRoot } from '../ui/common';
 import { RibbonButtons } from '../ui/buttons/ribbon';
+import { createToolbar } from '../ui/buttons/toolbar';
 import { SuiCommands } from '../ui/commands/command';
 import { durationCommands } from '../ui/commands/durationCommands';
 import { simpleRibbonLayout } from '../ui/ribbonLayout/default/tabletRibbon';
@@ -220,6 +221,7 @@ export * from '../smo/xform/tickMap';
 export * from '../smo/xform/undo';
 export * from '../ui/buttons/button';
 export * from '../ui/buttons/ribbon';
+export * from '../ui/buttons/toolbar';
 export * from '../ui/commands/command';
 export * from '../ui/commands/durationCommands';
 export * from '../ui/common';
@@ -319,7 +321,7 @@ export const Smo = {
   RibbonButtons,
   ModalComponent, CompleteNotifier,
   // Commands
-  SuiCommands, durationCommands,
+  SuiCommands, durationCommands, createToolbar,
   // Menus
   SuiMenuManager, SuiMenuBase, SuiMenuCustomizer, SuiScoreMenu, SuiFileMenu,
   SuiKeySignatureMenu, SuiStaffModifierMenu,

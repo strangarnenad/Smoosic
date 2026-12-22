@@ -1,7 +1,8 @@
 /**
  * Headless checks for the state of the selection that controls show (selectionStateOf), for the
  * command table, and for the duration commands: which is lit, which is enabled, their icon and
- * label for notes and for rests, and what they run.
+ * label for notes and for rests, and what they run.  Also that the default toolbar names commands that
+ * are there, and that the icons the commands name are in the stylesheets.
  *
  * Run with: npm run test:duration-commands
  */
@@ -14,6 +15,9 @@ import { SelectionState, selectionStateOf } from '../src/render/sui/selectionSta
 import { SuiCommands, SuiCommand, CommandContext, commandText } from '../src/ui/commands/command';
 import { durationCommands } from '../src/ui/commands/durationCommands';
 import { defaultEditorKeys } from '../src/ui/keyBindings/default/editorKeys';
+import { defaultRibbonLayout } from '../src/ui/ribbonLayout/default/defaultRibbon';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { noteModifierDynamicCtorInit } from '../src/smo/data/noteModifiers';
 import { measureModifierDynamicCtorInit } from '../src/smo/data/measureModifiers';
 import { staffModifierDynamicCtorInit } from '../src/smo/data/staffModifiers';
@@ -145,7 +149,7 @@ const valueTicks = [W, H, Q, E, S, T];
     valueIds.map((id) => command(id).active!(ctx)).join() === [false, false, true, false, false, false].join());
   check('D2 and the dot is not', command('toggleDot').active!(ctx) === false);
   check('D3 they show notes', commandText(command('durationQuarter').label, ctx) === 'Quarter note'
-    && commandText(command('durationQuarter').icon, ctx) === 'bv bv-quarter'
+    && commandText(command('durationQuarter').icon, ctx) === 'bv note bv-quarter'
     && commandText(command('duration16th').label, ctx) === '16th note');
   check('D4 all are enabled', [...valueIds, 'toggleDot'].every((id) => command(id).enabled!(ctx)));
 }
@@ -184,6 +188,24 @@ const valueTicks = [W, H, Q, E, S, T];
     const { ctx, ran } = standIn({ count: 1, baseTicks: Q, dots: 1, rest: false });
     await command('toggleDot').run(ctx);
     check('D12 the dot on a dotted note removes it', ran.join() === 'batch undotDuration', ran.join());
+  }
+  // --- the default toolbar, and the icons ---
+  {
+    const layout = defaultRibbonLayout.toolbar;
+    check('T1 the default toolbar: the six note values, then the dot',
+      JSON.stringify(layout) === JSON.stringify([valueIds, ['toggleDot']]), JSON.stringify(layout));
+    check('T2 every id in it is a command', layout.every((group) => group.every((id) => SuiCommands.find(id) !== undefined)));
+    const css = ['bravuraIcon.css', 'menus.css'].map((name) => readFileSync(join(__dirname, '..', 'src', 'styles', name), 'utf8')).join('\n');
+    const note = standIn({ count: 1, baseTicks: Q, dots: 0, rest: false }).ctx;
+    const rest = standIn({ count: 1, baseTicks: Q, dots: 0, rest: true }).ctx;
+    const classes = new Set<string>();
+    layout.forEach((group) => group.forEach((id) => [note, rest].forEach((ctx) =>
+      commandText(command(id).icon, ctx).split(' ').forEach((name) => classes.add(name)))));
+    const glyphs = [...classes].filter((name) => name.startsWith('bv-'));
+    const missing = glyphs.filter((name) => !css.includes(`.${name}::before`));
+    check('T3 the stylesheet has a glyph for each icon of the toolbar: six notes, six rests and the dot',
+      glyphs.length === 13 && missing.length === 0, `${glyphs.length} glyphs, missing: ${missing.join(' ')}`);
+    check('T4 and the classes the icons add to them', classes.has('bv') && classes.has('note') && css.includes('.bv {') && css.includes('.bv.note {'));
   }
   // --- the commands of the duration keys ---
   const keyActions = ['doubleDuration', 'halveDuration', 'dotDuration', 'undotDuration'];

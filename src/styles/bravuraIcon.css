@@ -5,6 +5,10 @@
 .bv-num3::before         { content: "\E083"; }  /* time-signature numeral 3 */
 .bv-quarter::before      { content: "\E1D5"; }  /* quarter note, stem up */
 .bv-eighth::before       { content: "\E1D7"; }  /* eighth note, stem up */
+.bv-noteWhole::before    { content: "\E1D2"; }  /* whole note */
+.bv-noteHalfUp::before   { content: "\E1D3"; }  /* half note, stem up */
+.bv-note16thUp::before   { content: "\E1D9"; }  /* 16th note, stem up */
+.bv-note32ndUp::before   { content: "\E1DB"; }  /* 32nd note, stem up */
 .bv-rest::before         { content: "\E4E5"; }  /* quarter rest */
 .bv-flat::before         { content: "\E260"; }
 .bv-natural::before      { content: "\E261"; }

@@ -30,11 +30,13 @@ export interface SmoConfigurationParams {
     domContainer: string | HTMLElement;
     leftControls?: string | HTMLElement;
     topControls?: string | HTMLElement;
+    toolControls?: string | HTMLElement;
     libraryUrl?: string;
     musicFontPath?: string;
     demonPollTime: number;
     idleRedrawTime: number;
     ribbonLayout?: RibbonLayout;
+    toolbarLayout?: string[][];
     buttonDefinition?: ButtonDefinition[];
     audioAnimation: SuiAudioAnimationParams;
 }
@@ -49,6 +51,8 @@ export interface SmoConfigurationParams {
  * @param scoreDomContainer - the parent of the svg container (required)
  * @param leftControls - the location of the vertical button control, applies if mode is 'application'
  * @param topControls - the location of the horizontal button control, applies if mode is 'application'
+ * @param toolControls - the location of the toolbar under it, applies if mode is 'application'
+ * @param toolbarLayout - the buttons of that toolbar: groups of command ids.  An empty list means no toolbar.
  * @param libraryUrl - loader URL for Smo libraries, applies if application mode
  * @param musicFontPath - the folder the VexFlow music font files are served from (default ../styles/fonts/vexflow/)
  * @param demonPollTime - how often we poll the score to see if it's changed
@@ -63,6 +67,7 @@ export declare class SmoConfiguration implements SmoUiConfiguration {
     remoteScore?: string;
     leftControls?: string | HTMLElement;
     topControls?: string | HTMLElement;
+    toolControls?: string | HTMLElement;
     libraryUrl?: string;
     musicFontPath?: string;
     demonPollTime: number;
@@ -70,6 +75,7 @@ export declare class SmoConfiguration implements SmoUiConfiguration {
     keys?: KeyBindingConfiguration;
     eventHandler?: ModalEventHandler;
     ribbonLayout: RibbonLayout;
+    toolbarLayout: string[][];
     audioAnimation: SuiAudioAnimationParams;
     buttonDefinition: ButtonDefinition[];
     static get defaults(): SmoConfigurationParams;

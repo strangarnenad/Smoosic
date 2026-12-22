@@ -25,6 +25,7 @@ import { BrowserEventSource } from '../ui/eventSource';
 import { SmoTranslationEditor } from '../ui/i18n/translationEditor';
 import { SmoTranslator } from '../ui/i18n/language';
 import { RibbonButtons } from '../ui/buttons/ribbon';
+import { createToolbar } from '../ui/buttons/toolbar';
 import { SuiKeyCommands } from './keyCommands';
 import { SuiCommands } from '../ui/commands/command';
 import { durationCommands } from '../ui/commands/durationCommands';
@@ -361,6 +362,9 @@ export class SuiApplication {
     // eslint-disable-next-line
     SuiApplication.instance = this.instance;
     ribbon.display();
+    if (this.config.toolControls) {
+      createToolbar(this.config.toolControls, this.config.toolbarLayout, view);
+    }
   }
   static async loadMusicFont(face: string, url: string) {
     const new_font = new FontFace('Bravura', `url(${url})`);

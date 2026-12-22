@@ -46,11 +46,13 @@ export interface SmoConfigurationParams {
   domContainer: string | HTMLElement;
   leftControls?: string | HTMLElement;
   topControls?: string | HTMLElement;
+  toolControls?: string | HTMLElement;
   libraryUrl?: string;
   musicFontPath?: string; // the folder the VexFlow music font files are served from
   demonPollTime: number; // how often we poll the score to see if it changed
   idleRedrawTime: number;
   ribbonLayout?: RibbonLayout;
+  toolbarLayout?: string[][];
   buttonDefinition?: ButtonDefinition[];
   audioAnimation: SuiAudioAnimationParams;
 }
@@ -66,6 +68,8 @@ export interface SmoConfigurationParams {
  * @param scoreDomContainer - the parent of the svg container (required)
  * @param leftControls - the location of the vertical button control, applies if mode is 'application'
  * @param topControls - the location of the horizontal button control, applies if mode is 'application'
+ * @param toolControls - the location of the toolbar under it, applies if mode is 'application'
+ * @param toolbarLayout - the buttons of that toolbar: groups of command ids.  An empty list means no toolbar.
  * @param libraryUrl - loader URL for Smo libraries, applies if application mode
  * @param musicFontPath - the folder the VexFlow music font files are served from (default ../styles/fonts/vexflow/)
  * @param demonPollTime - how often we poll the score to see if it's changed
@@ -80,6 +84,7 @@ export interface SmoConfigurationParams {
   remoteScore?: string;
   leftControls?: string | HTMLElement;
   topControls?: string | HTMLElement;
+  toolControls?: string | HTMLElement;
   libraryUrl?: string;
   musicFontPath?: string; // the folder the VexFlow music font files are served from
   demonPollTime: number = 0; // how often we poll the score to see if it changed
@@ -87,6 +92,7 @@ export interface SmoConfigurationParams {
   keys?: KeyBindingConfiguration;
   eventHandler?: ModalEventHandler;
   ribbonLayout: RibbonLayout;
+  toolbarLayout: string[][];
   audioAnimation: SuiAudioAnimationParams;
   buttonDefinition: ButtonDefinition[];
 
@@ -96,12 +102,14 @@ export interface SmoConfigurationParams {
       language: 'en',
       leftControls: 'controls-left',
       topControls: 'controls-top',
+      toolControls: 'controls-tools',
       domContainer: '',
       libraryUrl: 'https://smoosic.github.io/SmoScores/links/smoLibrary.json',
       musicFontPath: '../styles/fonts/vexflow/',
       demonPollTime: 50, // how often we poll the score to see if it changed
       idleRedrawTime: 1000, // maximum time between score modification and render
       ribbonLayout: defaultRibbonLayout.ribbons,
+      toolbarLayout: defaultRibbonLayout.toolbar,
       buttonDefinition: defaultRibbonLayout.ribbonButtons,
       audioAnimation: {
         audioAnimationHandler: defaultAudioAnimationHandler,
@@ -129,6 +137,8 @@ export interface SmoConfigurationParams {
     this.domContainer = params.domContainer;
     this.leftControls = params.leftControls ?? defs.leftControls;
     this.topControls = params.topControls ?? defs.topControls;
+    this.toolControls = params.toolControls ?? defs.toolControls;
+    this.toolbarLayout = params.toolbarLayout ?? defaultRibbonLayout.toolbar;
     this.initialScore = params.initialScore ?? undefined;
     ConfigurationNumberOptions.forEach((param) => {
       this[param] = params[param] ?? defs[param];

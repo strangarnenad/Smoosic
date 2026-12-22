@@ -12,12 +12,12 @@ const hasSelection = (ctx: CommandContext) => state(ctx).count > 0;
 
 /** The note values, each with the icon of its note and of its rest */
 const values = [
-  { id: 'durationWhole', name: 'Whole', note: 'bv bv-noteWhole', rest: 'bv bv-restWholeLegerLine', ticks: 16384 },
-  { id: 'durationHalf', name: 'Half', note: 'bv bv-noteHalfUp', rest: 'bv bv-restHalfLegerLine', ticks: 8192 },
-  { id: 'durationQuarter', name: 'Quarter', note: 'bv bv-quarter', rest: 'bv bv-restQuarter', ticks: 4096 },
-  { id: 'duration8th', name: 'Eighth', note: 'bv bv-eighth', rest: 'bv bv-rest8th', ticks: 2048 },
-  { id: 'duration16th', name: '16th', note: 'bv bv-note16thUp', rest: 'bv bv-rest16th', ticks: 1024 },
-  { id: 'duration32nd', name: '32nd', note: 'bv bv-note32ndUp', rest: 'bv bv-rest32nd', ticks: 512 }
+  { id: 'durationWhole', name: 'Whole', note: 'bv note bv-noteWhole', rest: 'bv bv-restWholeLegerLine', ticks: 16384 },
+  { id: 'durationHalf', name: 'Half', note: 'bv note bv-noteHalfUp', rest: 'bv bv-restHalfLegerLine', ticks: 8192 },
+  { id: 'durationQuarter', name: 'Quarter', note: 'bv note bv-quarter', rest: 'bv bv-restQuarter', ticks: 4096 },
+  { id: 'duration8th', name: 'Eighth', note: 'bv note bv-eighth', rest: 'bv bv-rest8th', ticks: 2048 },
+  { id: 'duration16th', name: '16th', note: 'bv note bv-note16thUp', rest: 'bv bv-rest16th', ticks: 1024 },
+  { id: 'duration32nd', name: '32nd', note: 'bv note bv-note32ndUp', rest: 'bv bv-rest32nd', ticks: 512 }
 ];
 
 /**
