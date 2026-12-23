@@ -1267,10 +1267,11 @@ export class SuiScoreViewOperations extends SuiScoreView {
     }));
   }
   /**
-   * After a change that put rests after the changed notes, select the notes that start where the
-   * selected notes started, and nothing else.  The tracker selects the same length of music again
-   * when a measure is drawn, which is right when a note becomes two notes; here that would select
-   * the new rests too, and the controls could not show the value that was just set.
+   * After a change that put new notes after the changed notes, select the notes that start where
+   * the selected notes started, and nothing else.  The tracker selects the same length of music
+   * again when a measure is drawn, which is right when a note becomes two notes of one value; here
+   * that would select the notes that fill the freed time too, of other values, and the controls
+   * could not show the value that was just set.
    * @param starts from {@link SuiScoreViewOperations._noteStarts}, taken before the change
    */
   _selectNoteStarts(starts: { selector: SmoSelector, tickOffset: number }[]) {
@@ -1300,8 +1301,8 @@ export class SuiScoreViewOperations extends SuiScoreView {
    * change the duration of notes for selected, creating more 
    * or fewer notes. 
    * After the change, reset the selection so it's as close as possible 
-   * to the original length.  'addDot' and 'removeDot' fill with rests, so after those only the
-   * changed notes are selected.
+   * to the original length.  After 'addDot' and 'removeDot', the toolbar's dot, only the changed
+   * notes are selected.
    * @param operation 
    * @returns 
    */
@@ -1383,7 +1384,7 @@ export class SuiScoreViewOperations extends SuiScoreView {
     }
     this._renderChangedMeasures(measureSelections);
     await this.renderer.updatePromise();
-    // The freed time is rests now: keep only the changed notes selected
+    // Other notes fill the freed time now: keep only the changed notes selected
     this._selectNoteStarts(starts);
   }
   /**

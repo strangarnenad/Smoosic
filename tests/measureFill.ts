@@ -19,8 +19,8 @@ import { staffModifierDynamicCtorInit } from '../src/smo/data/staffModifiers';
 import { scoreModifierDynamicCtorInit } from '../src/smo/data/scoreModifiers';
 import { SmoSelector, SmoSelection } from '../src/smo/xform/selections';
 import { SmoOperation } from '../src/smo/xform/operations';
-import { fillRestDurations, MeasureFillType, MeasureFillTypes, restDurationsForSpan,
-  alignedRestDurations } from '../src/smo/xform/measureFill';
+import { fillRestDurations, MeasureFillType, MeasureFillTypes, durationsForSpan,
+  alignedDurations } from '../src/smo/xform/measureFill';
 
 // The smo layer registers its deserialization factories at app start; do the same here
 // without pulling in any UI.
@@ -288,14 +288,14 @@ check('D47 there are three fill types', MeasureFillTypes.length === 3);
     JSON.stringify(SmoScore.deserialize(again).serialize()) === again);
 }
 
-// --- the rests for a stretch of a measure: restDurationsForSpan and alignedRestDurations ---
+// --- the note values for a stretch of a measure: durationsForSpan and alignedDurations ---
 {
   const W = 16384, H = 8192, Q = 4096, E = 2048, S = 1024, T = 512;
   const DQ = 6144, DH = 12288;
   const show = (got: number[] | null): string => got === null ? 'null' : list(got);
-  /** The rests for a stretch of a measure in this meter must be these */
+  /** The values for a stretch of a measure in this meter must be these */
   const span = (name: string, meter: [number, number], start: number, length: number, expected: number[]) => {
-    const got = show(restDurationsForSpan(ts(meter[0], meter[1]), start, length));
+    const got = show(durationsForSpan(ts(meter[0], meter[1]), start, length));
     check(name, got === list(expected), `${got} vs ${list(expected)}`);
   };
   span('R1 4/4 after a 16th on the first beat: a 16th, an eighth, a quarter and a half', [4, 4], S, W - S, [S, E, Q, H]);
@@ -318,14 +318,14 @@ check('D47 there are three fill types', MeasureFillTypes.length === 3);
   span('R18 4/2 after a half: a half and a whole', [4, 2], H, W + H, [H, W]);
   span('R19 5/8 after an eighth', [5, 8], E, 4 * E, [E, Q, E]);
   span('R20 nothing to fill', [4, 4], Q, 0, []);
-  check('R21 a length that cannot be written gives null', restDurationsForSpan(ts(4, 4), Q, 100) === null
-    && restDurationsForSpan(ts(4, 4), 100, 28) === null);
+  check('R21 a length that cannot be written gives null', durationsForSpan(ts(4, 4), Q, 100) === null
+    && durationsForSpan(ts(4, 4), 100, 28) === null);
 
-  check('A1 after a 16th: a 16th, then an eighth', show(alignedRestDurations(S, E + S)) === list([S, E]), show(alignedRestDurations(S, E + S)));
-  check('A2 from the strong point: an eighth, then a 16th', show(alignedRestDurations(0, E + S)) === list([E, S]), show(alignedRestDurations(0, E + S)));
-  check('A3 an eighth after an eighth', show(alignedRestDurations(E, E)) === list([E]), show(alignedRestDurations(E, E)));
-  check('A4 nothing to fill', show(alignedRestDurations(S, 0)) === '');
-  check('A5 a length that cannot be written gives null', alignedRestDurations(0, 100) === null);
+  check('A1 after a 16th: a 16th, then an eighth', show(alignedDurations(S, E + S)) === list([S, E]), show(alignedDurations(S, E + S)));
+  check('A2 from the strong point: an eighth, then a 16th', show(alignedDurations(0, E + S)) === list([E, S]), show(alignedDurations(0, E + S)));
+  check('A3 an eighth after an eighth', show(alignedDurations(E, E)) === list([E]), show(alignedDurations(E, E)));
+  check('A4 nothing to fill', show(alignedDurations(S, 0)) === '');
+  check('A5 a length that cannot be written gives null', alignedDurations(0, 100) === null);
 
   // Every stretch of every meter, in steps of a 64th
   const step = 256;
@@ -340,7 +340,7 @@ check('D47 there are three fill types', MeasureFillTypes.length === 3);
     for (let start = step; start < total; start += step) {
       for (let length = step; start + length <= total; length += step) {
         const where = `${meter[0]}/${meter[1]} ${start}+${length}`;
-        const got = restDurationsForSpan(ts(meter[0], meter[1]), start, length);
+        const got = durationsForSpan(ts(meter[0], meter[1]), start, length);
         stretches += 1;
         if (got === null || sum(got) !== length) {
           bad.total.push(where);
@@ -351,11 +351,11 @@ check('D47 there are three fill types', MeasureFillTypes.length === 3);
         }
         let at = start;
         got.forEach((dd) => {
-          // a rest with a dot is one, two or four whole beats of a compound meter
+          // a value with a dot is one, two or four whole beats of a compound meter
           if (!plain(dd) && !([1, 2, 4].indexOf(dd / beat) >= 0 && at % beat === 0)) {
             bad.dotted.push(where);
           }
-          // a rest that starts inside a beat ends with the beat at the latest
+          // a value that starts inside a beat ends with the beat at the latest
           if (at % beat !== 0 && (at % beat) + dd > beat) {
             bad.crossing.push(where);
           }
@@ -365,9 +365,9 @@ check('D47 there are three fill types', MeasureFillTypes.length === 3);
     }
   });
   check(`R22 every stretch adds up to its length (${stretches} stretches)`, bad.total.length === 0, bad.total.slice(0, 5).join(' '));
-  check('R23 every rest has a value that can be drawn', bad.valid.length === 0, bad.valid.slice(0, 5).join(' '));
-  check('R24 a rest has a dot only when it is whole beats of a compound meter', bad.dotted.length === 0, bad.dotted.slice(0, 5).join(' '));
-  check('R25 a rest that starts inside a beat does not cross into the next', bad.crossing.length === 0, bad.crossing.slice(0, 5).join(' '));
+  check('R23 every value can be drawn', bad.valid.length === 0, bad.valid.slice(0, 5).join(' '));
+  check('R24 a value has a dot only when it is whole beats of a compound meter', bad.dotted.length === 0, bad.dotted.slice(0, 5).join(' '));
+  check('R25 a value that starts inside a beat does not cross into the next', bad.crossing.length === 0, bad.crossing.slice(0, 5).join(' '));
 }
 
 if (failures > 0) {
