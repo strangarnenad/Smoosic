@@ -1256,10 +1256,52 @@ export class SuiScoreViewOperations extends SuiScoreView {
   }
 
   /**
+   * Where each of these notes starts: its staff, measure and voice, and the ticks from the barline
+   * to the note.  A note keeps its start when its value changes; the notes after it may get another
+   * index.
+   */
+  _noteStarts(selections: SmoSelection[]): { selector: SmoSelector, tickOffset: number }[] {
+    return selections.filter((selection) => selection.note).map((selection) => ({
+      selector: JSON.parse(JSON.stringify(selection.selector)),
+      tickOffset: selection.measure.tickmapForVoice(selection.selector.voice).durationMap[selection.selector.tick]
+    }));
+  }
+  /**
+   * After a change that put rests after the changed notes, select the notes that start where the
+   * selected notes started, and nothing else.  The tracker selects the same length of music again
+   * when a measure is drawn, which is right when a note becomes two notes; here that would select
+   * the new rests too, and the controls could not show the value that was just set.
+   * @param starts from {@link SuiScoreViewOperations._noteStarts}, taken before the change
+   */
+  _selectNoteStarts(starts: { selector: SmoSelector, tickOffset: number }[]) {
+    const selections: SmoSelection[] = [];
+    starts.forEach((start) => {
+      const measure = SmoSelection.measureSelection(this.score, start.selector.staff, start.selector.measure)?.measure;
+      const tick = measure ? measure.tickmapForVoice(start.selector.voice).durationMap.indexOf(start.tickOffset) : -1;
+      // Only a note that has been drawn can be selected.  A note that another one took the time of
+      // starts nowhere now, and is left out.
+      const mapped = tick >= 0 ? this.tracker.measureNoteMap[SmoSelector.getNoteKey({ ...start.selector, tick })] : undefined;
+      if (mapped && selections.indexOf(mapped) < 0) {
+        selections.push(mapped);
+      }
+    });
+    const current = this.tracker.selections;
+    if (selections.length < 1 ||
+      (selections.length === current.length && selections.every((selection) => current.indexOf(selection) >= 0))) {
+      return;
+    }
+    this.tracker.selections = selections;
+    this.tracker._createLocalModifiersList();
+    // draws the selection, and works out again what the controls show of it
+    this.tracker.deferHighlight();
+  }
+
+  /**
    * change the duration of notes for selected, creating more 
    * or fewer notes. 
    * After the change, reset the selection so it's as close as possible 
-   * to the original length
+   * to the original length.  'addDot' and 'removeDot' fill with rests, so after those only the
+   * changed notes are selected.
    * @param operation 
    * @returns 
    */
@@ -1271,8 +1313,11 @@ export class SuiScoreViewOperations extends SuiScoreView {
       doubleDuration: 'doubleGraceNoteDuration',
       halveDuration: 'halveGraceNoteDuration',
       dotDuration: 'dotGraceNoteDuration',
-      undotDuration: 'undotGraceNoteDuration'
+      undotDuration: 'undotGraceNoteDuration',
+      addDot: 'dotGraceNoteDuration',
+      removeDot: 'undotGraceNoteDuration'
     };
+    const starts = operation === 'addDot' || operation === 'removeDot' ? this._noteStarts(selections) : null;
     if (grace.length && typeof (graceMap[operation]) !== 'undefined') {
       operation = graceMap[operation];
       grace.forEach((artifact) => {
@@ -1297,6 +1342,9 @@ export class SuiScoreViewOperations extends SuiScoreView {
     }
     this._renderChangedMeasures(measureSelections);
     await this.renderer.updatePromise();
+    if (starts) {
+      this._selectNoteStarts(starts);
+    }
   }
   /**
    * Give what is selected a note value: the selected grace notes, or else the selected notes and
@@ -1314,6 +1362,7 @@ export class SuiScoreViewOperations extends SuiScoreView {
       return;
     }
     const measureSelections = this.undoTrackerMeasureSelections('set duration');
+    const starts = this._noteStarts(selections);
     if (grace.length) {
       grace.forEach((artifact) => {
         SmoOperation.setGraceNoteDuration(artifact.selection!, artifact.modifier as SmoGraceNote, stemTicks);
@@ -1334,6 +1383,8 @@ export class SuiScoreViewOperations extends SuiScoreView {
     }
     this._renderChangedMeasures(measureSelections);
     await this.renderer.updatePromise();
+    // The freed time is rests now: keep only the changed notes selected
+    this._selectNoteStarts(starts);
   }
   /**
    * Toggle selected modifier on selected notes

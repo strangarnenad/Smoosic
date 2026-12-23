@@ -182,12 +182,12 @@ const valueTicks = [W, H, Q, E, S, T];
   {
     const { ctx, ran } = standIn({ count: 1, baseTicks: Q, dots: 0, rest: false });
     await command('toggleDot').run(ctx);
-    check('D11 the dot on a note without one adds a dot', ran.join() === 'batch dotDuration', ran.join());
+    check('D11 the dot on a note without one adds a dot, with rests after it', ran.join() === 'batch addDot', ran.join());
   }
   {
     const { ctx, ran } = standIn({ count: 1, baseTicks: Q, dots: 1, rest: false });
     await command('toggleDot').run(ctx);
-    check('D12 the dot on a dotted note removes it', ran.join() === 'batch undotDuration', ran.join());
+    check('D12 the dot on a dotted note removes it, with a rest after it', ran.join() === 'batch removeDot', ran.join());
   }
   // --- the default toolbar, and the icons ---
   {

@@ -317,10 +317,31 @@ export declare class SuiScoreViewOperations extends SuiScoreView {
      */
     toggleCourtesyAccidentals(): Promise<void>;
     /**
+     * Where each of these notes starts: its staff, measure and voice, and the ticks from the barline
+     * to the note.  A note keeps its start when its value changes; the notes after it may get another
+     * index.
+     */
+    _noteStarts(selections: SmoSelection[]): {
+        selector: SmoSelector;
+        tickOffset: number;
+    }[];
+    /**
+     * After a change that put rests after the changed notes, select the notes that start where the
+     * selected notes started, and nothing else.  The tracker selects the same length of music again
+     * when a measure is drawn, which is right when a note becomes two notes; here that would select
+     * the new rests too, and the controls could not show the value that was just set.
+     * @param starts from {@link SuiScoreViewOperations._noteStarts}, taken before the change
+     */
+    _selectNoteStarts(starts: {
+        selector: SmoSelector;
+        tickOffset: number;
+    }[]): void;
+    /**
      * change the duration of notes for selected, creating more
      * or fewer notes.
      * After the change, reset the selection so it's as close as possible
-     * to the original length
+     * to the original length.  'addDot' and 'removeDot' fill with rests, so after those only the
+     * changed notes are selected.
      * @param operation
      * @returns
      */

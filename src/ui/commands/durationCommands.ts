@@ -40,7 +40,9 @@ export const durationCommands: SuiCommand[] = [
     label: 'Dotted',
     icon: 'bv bv-augmentationDot',
     run: async (ctx) => {
-      await ctx.view.batchDurationOperation(state(ctx).dots > 0 ? 'undotDuration' : 'dotDuration');
+      // Like the note values, the dot leaves rests where time is freed.  The keys' dotDuration and
+      // undotDuration (below) leave copies of the note.
+      await ctx.view.batchDurationOperation(state(ctx).dots > 0 ? 'removeDot' : 'addDot');
     },
     enabled: hasSelection,
     active: (ctx) => state(ctx).dots > 0
