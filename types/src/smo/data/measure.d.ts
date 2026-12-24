@@ -433,6 +433,15 @@ export declare class SmoMeasure implements SmoMeasureParams, TickMappable {
     getSwapVoicePairs(): number[][];
     swapVoices(voice1: number, voice2: number): void;
     tickmapForVoice(voiceIx: number): TickMap;
+    /**
+     * The note of a voice that sounds at a time in the measure: the last one that starts at or before
+     * it.  The voices of a measure can divide its time differently, so the note at an index in one
+     * voice need not sound with the note at that index in another.
+     * @param voiceIx the voice
+     * @param ticks the time, in ticks from the barline
+     * @returns the index of the note in the voice
+     */
+    noteIndexAtTick(voiceIx: number, ticks: number): number;
     createMeasureTickmaps(): MeasureTickmaps;
     static createRestNoteWithDuration(duration: number, clef: Clef): SmoNote;
     /**

@@ -1,6 +1,12 @@
 <sub>[Github site](https://github.com/smoosic) | [change notes](https://smoosic.github.io//Smoosic/changes.html) | [application](https://smoosic.github.io//Smoosic/release/html/smoosic.html)<sub> 
 
 
+## 12-25-2026
+Switching to another voice selects the note on the same beat.
+
+* **Fixed.** Voices > Voice 1 to 4 selected the note with the same index in the other voice. Voices can divide a measure differently, so that note could be on another beat: from the quarter on beat 3 of half, quarter, quarter, the switch to a voice of four quarters selected beat 2. Where the other voice had no note of that index, the first note of the measure was selected, in the first voice, while the other voice was the active one. The switch now selects the note of the other voice that sounds where the selected note starts.
+* **API change.** New: `SmoMeasure.noteIndexAtTick`, the index of the note of a voice that sounds at a time in the measure.
+
 ## 12-20-2026
 Dragging a pitch on the note entry caret no longer selects the dragged note again.
 

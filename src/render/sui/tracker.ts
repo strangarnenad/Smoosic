@@ -961,11 +961,22 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     this.deferHighlight();
     return true;
   }
-  // The user has just switched voices, select the active voice
+  // The user has just switched voices: select, in the active voice, the note that sounds where the
+  // selected note starts.  The voices can divide the measure differently, so the note with the same
+  // index in the other voice may be on another beat, or not be there at all.
   selectActiveVoice() {
     const selection = this.selections[0];
-    const selector = JSON.parse(JSON.stringify(selection.selector));
-    selector.voice = selection.measure.activeVoice;
+    const { measure } = selection;
+    const from = selection.selector;
+    const selector = JSON.parse(JSON.stringify(from));
+    selector.voice = measure.activeVoice;
+    if (selector.voice !== from.voice && Math.max(selector.voice, from.voice) < measure.voices.length) {
+      const start = measure.tickmapForVoice(from.voice).durationMap[from.tick];
+      if (start !== undefined) {
+        selector.tick = measure.noteIndexAtTick(selector.voice, start);
+        selector.pitches = [];
+      }
+    }
     this.selections = [this._getClosestTick(selector)];
     this.deferHighlight();
   }
