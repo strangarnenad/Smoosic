@@ -99,6 +99,7 @@
     "test:set-duration": "ts-node -P tests/tsconfig.json tests/setDuration.ts",
     "test:duration-commands": "ts-node -P tests/tsconfig.json tests/durationCommands.ts",
     "test:voice-switch": "ts-node -P tests/tsconfig.json tests/voiceSwitch.ts",
+    "test:voice-commands": "ts-node -P tests/tsconfig.json tests/voiceCommands.ts",
     "test:demos": "npm --prefix ../Demos run check:local",
     "convert:library": "ts-node -P tests/tsconfig.json tools/convertLibrary.ts",
     "server": "node ./build/index.js",

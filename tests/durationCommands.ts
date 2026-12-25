@@ -130,9 +130,13 @@ check('C2 no command under an id that is not there', SuiCommands.find('noSuchCom
 }
 
 // --- the duration commands ---
-/** A stand-in for the view: it has the state the commands read, and notes what they run */
-const standIn = (state: SelectionState) => {
+/**
+ * A stand-in for the view: it has the state the commands read, and notes what they run.  The
+ * duration commands do not read the voice of the selection (tests/voiceCommands.ts checks that part).
+ */
+const standIn = (values: Pick<SelectionState, 'count' | 'baseTicks' | 'dots' | 'rest'>) => {
   const ran: string[] = [];
+  const state: SelectionState = { ...values, voice: 0, voiceCounts: [1] };
   const view = {
     tracker: { selectionState: state },
     setDuration: async (ticks: number) => { ran.push(`setDuration ${ticks}`); },
@@ -191,8 +195,9 @@ const valueTicks = [W, H, Q, E, S, T];
   }
   // --- the default toolbar, and the icons ---
   {
-    const layout = defaultRibbonLayout.toolbar;
-    check('T1 the default toolbar: the six note values, then the dot',
+    // The first two groups are the duration commands'; tests/voiceCommands.ts checks the group after them
+    const layout = defaultRibbonLayout.toolbar.slice(0, 2);
+    check('T1 the default toolbar begins with the six note values, then the dot',
       JSON.stringify(layout) === JSON.stringify([valueIds, ['toggleDot']]), JSON.stringify(layout));
     check('T2 every id in it is a command', layout.every((group) => group.every((id) => SuiCommands.find(id) !== undefined)));
     const css = ['bravuraIcon.css', 'menus.css'].map((name) => readFileSync(join(__dirname, '..', 'src', 'styles', name), 'utf8')).join('\n');

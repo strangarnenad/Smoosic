@@ -41,7 +41,8 @@ export class defaultRibbonLayout {
   static get toolbar(): string[][] {
     return [
       ['durationWhole', 'durationHalf', 'durationQuarter', 'duration8th', 'duration16th', 'duration32nd'],
-      ['toggleDot']
+      ['toggleDot'],
+      ['voice1', 'voice2', 'voice3', 'voice4']
     ];
   }
   static get displayButtons(): ButtonDefinition[] {

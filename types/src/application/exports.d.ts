@@ -157,6 +157,7 @@ export * from '../ui/buttons/ribbon';
 export * from '../ui/buttons/toolbar';
 export * from '../ui/commands/command';
 export * from '../ui/commands/durationCommands';
+export * from '../ui/commands/voiceCommands';
 export * from '../ui/common';
 export * from '../ui/configuration';
 export * from '../ui/dialogs/adapter';
@@ -257,6 +258,7 @@ export declare const Smo: {
     CompleteNotifier: typeof CompleteNotifier;
     SuiCommands: typeof SuiCommands;
     durationCommands: import("../ui/commands/command").SuiCommand[];
+    voiceCommands: import("../ui/commands/command").SuiCommand[];
     createToolbar: (container: string | HTMLElement, groups: string[][], view: SuiScoreViewOperations) => void;
     SuiMenuManager: typeof SuiMenuManager;
     SuiMenuBase: typeof SuiMenuBase;

@@ -2,6 +2,13 @@
 
 
 ## 12-25-2026
+Voice buttons on the toolbar.
+
+* **Voice buttons.** The toolbar has a button for each of the four voices, after the dot. The voice of what is selected is lit. A click on another voice selects the note of that voice that sounds where the first selected note starts. A measure has only the voices it needs: the button of the next voice it could have carries a plus and says "Add voice 2", and a click adds that voice, filled with rests, as Voices > Voice 2 does. A voice that cannot be added yet is greyed. With several measures selected, the click adds the voice to each selected measure that has exactly the voices before it.
+* **Selection state.** `SuiMapper.selectionState` also has `voice`, the voice that all the selected notes are in, and `voiceCounts`, the number of voices of each selected measure. When nothing is selected any more, as after the voice of the selected notes is removed by undo or by Voices > Remove Voice, the state says so and the toolbar's buttons are greyed.
+* **API change.** New: `voiceCommands` (`voice1` to `voice4`). `SelectionState` has two more fields.
+
+## 12-25-2026
 Switching to another voice selects the note on the same beat.
 
 * **Fixed.** Voices > Voice 1 to 4 selected the note with the same index in the other voice. Voices can divide a measure differently, so that note could be on another beat: from the quarter on beat 3 of half, quarter, quarter, the switch to a voice of four quarters selected beat 2. Where the other voice had no note of that index, the first note of the measure was selected, in the first voice, while the other voice was the active one. The switch now selects the note of the other voice that sounds where the selected note starts.

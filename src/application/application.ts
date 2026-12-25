@@ -29,6 +29,7 @@ import { createToolbar } from '../ui/buttons/toolbar';
 import { SuiKeyCommands } from './keyCommands';
 import { SuiCommands } from '../ui/commands/command';
 import { durationCommands } from '../ui/commands/durationCommands';
+import { voiceCommands } from '../ui/commands/voiceCommands';
 import { SuiEventHandler } from './eventHandler';
 import { KeyBinding, ModalEventHandlerProxy, isTrackerKeyAction, isEditorKeyAction } from './common';
 import { SmoMeasure } from '../smo/data/measure';
@@ -344,6 +345,7 @@ export class SuiApplication {
     });
     // The commands that keys and buttons run by id
     SuiCommands.register(durationCommands);
+    SuiCommands.register(voiceCommands);
     if (!this.navigation) {
       throw new Error('SuiApplication: DOM not initialized');
     }

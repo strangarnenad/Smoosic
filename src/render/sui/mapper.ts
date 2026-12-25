@@ -88,7 +88,7 @@ export abstract class SuiMapper {
    * What is selected, for controls that show it.  It is reactive: a Vue component that reads it is
    * drawn again when it changes.  Kept up to date by {@link SuiMapper.updateSelectionState}.
    */
-  selectionState: SelectionState = reactive({ count: 0, baseTicks: null, dots: 0, rest: false });
+  selectionState: SelectionState = reactive({ count: 0, baseTicks: null, dots: 0, rest: false, voice: null, voiceCounts: [] });
   // The list of modifiers near the current selection
   localModifiers: ModifierTab[] = [];
   modifierIndex: number = -1;
@@ -136,6 +136,9 @@ export abstract class SuiMapper {
     if (this.selections.length === 0) {
       this.highlightQueue.deferred = false;
       this.highlightQueue.selectionCount = 0;
+      // Nothing is selected any more, for instance after the voice of the selected notes is removed:
+      // the controls must not go on showing those notes
+      this.updateSelectionState();
       return;
     }
     if (this.highlightQueue.selectionCount === this.selections.length) {

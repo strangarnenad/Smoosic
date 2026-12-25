@@ -18,6 +18,7 @@ import { RibbonButtons } from '../ui/buttons/ribbon';
 import { createToolbar } from '../ui/buttons/toolbar';
 import { SuiCommands } from '../ui/commands/command';
 import { durationCommands } from '../ui/commands/durationCommands';
+import { voiceCommands } from '../ui/commands/voiceCommands';
 import { simpleRibbonLayout } from '../ui/ribbonLayout/default/tabletRibbon';
 import { ModalEventHandler } from './common';
 // Language strings
@@ -224,6 +225,7 @@ export * from '../ui/buttons/ribbon';
 export * from '../ui/buttons/toolbar';
 export * from '../ui/commands/command';
 export * from '../ui/commands/durationCommands';
+export * from '../ui/commands/voiceCommands';
 export * from '../ui/common';
 export * from '../ui/configuration';
 export * from '../ui/dialogs/adapter';
@@ -321,7 +323,7 @@ export const Smo = {
   RibbonButtons,
   ModalComponent, CompleteNotifier,
   // Commands
-  SuiCommands, durationCommands, createToolbar,
+  SuiCommands, durationCommands, voiceCommands, createToolbar,
   // Menus
   SuiMenuManager, SuiMenuBase, SuiMenuCustomizer, SuiScoreMenu, SuiFileMenu,
   SuiKeySignatureMenu, SuiStaffModifierMenu,

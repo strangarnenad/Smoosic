@@ -563,6 +563,22 @@ button.hover-text .ribbon-button-hotkey {
 .ribbon-tools .bv-augmentationDot {
     transform: scale(2.4);
 }
+/* The number of a voice as the face of a button, and the plus of a voice that a click adds */
+.voice-num {
+    position: relative;
+    font: 600 14px / 1 var(--font-body);
+}
+.voice-num-1::before { content: "1"; }
+.voice-num-2::before { content: "2"; }
+.voice-num-3::before { content: "3"; }
+.voice-num-4::before { content: "4"; }
+.voice-num.is-new::after {
+    content: "+";
+    position: absolute;
+    left: 100%;
+    top: -5px;
+    font-size: 11px;
+}
 .ribbon-sep {
     flex: none;
     width: 1px;

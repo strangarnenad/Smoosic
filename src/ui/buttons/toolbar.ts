@@ -25,5 +25,5 @@ export const createToolbar = (container: string | HTMLElement, groups: string[][
     return;
   }
   const domId = replaceVueRoot(element);
-  createApp(toolbarApp as any, { domId, label: 'Note duration', groups, context: { view } }).mount('#' + domId);
+  createApp(toolbarApp as any, { domId, label: 'Note value and voice', groups, context: { view } }).mount('#' + domId);
 };

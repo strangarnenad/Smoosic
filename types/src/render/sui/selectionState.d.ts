@@ -1,8 +1,8 @@
 /**
  * What is selected, summed up for controls that show it: a button that is lit for the note value
- * of the selection, or disabled when nothing is selected.  The tracker keeps one of these up to
- * date ({@link SuiMapper.selectionState}).  It is worked out by a plain function, so it can be
- * tested without a DOM.
+ * or the voice of the selection, or disabled when nothing is selected.  The tracker keeps one of
+ * these up to date ({@link SuiMapper.selectionState}).  It is worked out by a plain function, so it
+ * can be tested without a DOM.
  * @module /render/sui/selectionState
  */
 import { SmoSelection } from '../../smo/xform/selections';
@@ -19,6 +19,13 @@ export interface SelectionState {
     dots: number;
     /** everything selected is a rest */
     rest: boolean;
+    /** the voice that all the selected notes are in (0 is voice 1); null if they differ or nothing is selected */
+    voice: number | null;
+    /**
+     * how many voices each selected measure has, in the order of the selection.  The first is the
+     * measure the selection is in after the voice is switched.
+     */
+    voiceCounts: number[];
 }
 /**
  * @param selections the selected notes and rests
