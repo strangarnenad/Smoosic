@@ -18,6 +18,7 @@ import {SmoOperation} from "../../smo/xform/operations";
 import {NoteEntryCaret} from "./NoteEntryCaret";
 import {SmoGraceNote} from "../../smo/data/noteModifiers";
 import {TrackerDelegate} from "./NoteEntryMediator";
+import { severalGraceBox } from './graceSelection';
 declare var $: any;
 
 
@@ -150,12 +151,24 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
       this.modifierIndex = -1;
       this.modifierSelections = [];
       $('.vf-staffModifier').remove();
+      this._moveCaretToSelection();
       return;
     }
     const local: ModifierTab = this.localModifiers[this.modifierIndex];
     const box: SvgBox = SvgHelpers.smoBox(local.box) as SvgBox;
     this.modifierSelections = [{ index: 0, box, modifier: local.modifier, selection: local.selection }];
     this._highlightModifier();
+    this._moveCaretToSelection();
+  }
+  /**
+   * After the selected marking of the one selected note changed: put the note entry caret on the
+   * grace note that is selected now, or back on the note.  A grace note has no outline, so the
+   * caret is what shows it.
+   */
+  _moveCaretToSelection() {
+    if (this.selections.length === 1) {
+      this.deferHighlight();
+    }
   }
 
   static stringifyBox(box: SvgBox): string {
@@ -852,9 +865,10 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
       return;
     }
     this.modifierSuggestion = artifact;
-    //if (artifact.modifier instanceof SmoGraceNote) {
-      //return;
-    //}
+    // A grace note is not outlined, as a note is not: once selected it has the note entry caret
+    if (artifact.modifier instanceof SmoGraceNote) {
+      return;
+    }
     this._drawRect(artifact.box, 'suggestion');
   }
 
@@ -896,9 +910,11 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     }
     this.removeModifierSelectionBox();
     this.modifierSelections.forEach((artifact) => {
-      //if (artifact.modifier instanceof SmoGraceNote) {
-       // return;
-     // }
+      // A selected grace note has the note entry caret on it; several have the selection's
+      // outline (see highlightSelection)
+      if (artifact.modifier instanceof SmoGraceNote) {
+        return;
+      }
       if (box === null) {
         box = artifact.modifier.logicalBox ?? null;
       } else {
@@ -988,8 +1004,10 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     // Single selection - just update voice UI and notify
     if (this.selections.length === 1 && note.logicalBox) {
       this._highlightActiveVoice(this.selections[0]);
-      // Clear any existing multi-selection rectangles
-      this.drawSelectionRects([]);
+      // Clear any existing multi-selection rectangles.  Several selected grace notes of the note
+      // are outlined together, as several selected notes are; one has the caret alone.
+      const graceBox = severalGraceBox(this.getSelectedGraceNotes().map((tab) => tab.modifier.logicalBox));
+      this.drawSelectionRects(graceBox ? [graceBox] : []);
       // Get selected grace note if any
       let graceNote: SmoGraceNote | null = null;
       if (this.modifierSelections.length > 0 && this.modifierSelections[0].modifier instanceof SmoGraceNote) {

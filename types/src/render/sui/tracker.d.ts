@@ -45,6 +45,12 @@ export declare class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     getSelectedModifiers(): ModifierTab[];
     static serializeEvent(evKey: KeyEvent | null): any;
     advanceModifierSelection(keyEv?: KeyEvent): void;
+    /**
+     * After the selected marking of the one selected note changed: put the note entry caret on the
+     * grace note that is selected now, or back on the note.  A grace note has no outline, so the
+     * caret is what shows it.
+     */
+    _moveCaretToSelection(): void;
     static stringifyBox(box: SvgBox): string;
     _getOffsetSelection(offset: number): SmoSelector;
     getSelectedGraceNotes(): ModifierTab[];
