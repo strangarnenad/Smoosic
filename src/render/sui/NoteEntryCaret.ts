@@ -360,8 +360,9 @@ export class NoteEntryCaret {
 		this._fillOccupiedStaffLines(this.selection.measure, this.activeNote);
 		this._renderCursorRectangleElement();
 
-		// Render pitch selection highlight if a pitch is selected
-		if (this.selection.selector.pitches.length === 1) {
+		// Render pitch selection highlight if a pitch is selected.  The selected pitch is the note's:
+		// when the caret is on one of its grace notes there is nothing to show.
+		if (!this.graceNote && this.selection.selector.pitches.length === 1) {
 			const pitchIndex = this.selection.selector.pitches[0];
 			this.renderPitchHighlight(pitchIndex);
 		}

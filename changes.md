@@ -6,6 +6,7 @@ Grace notes are no longer outlined: the note entry caret shows which one is sele
 
 * **Grace notes.** A grace note no longer gets an outline when the mouse is over it, or when it is selected. The note entry caret is on the selected grace note, as it is on a selected note. Several selected grace notes (Shift+arrow) are outlined together, with the outline that several selected notes get. Slurs, dynamics and other markings keep both of their outlines.
 * **Fixed.** Alt+arrow selected a grace note but left the caret on its note until the score was next drawn. The caret now goes to the grace note, and back to the note when Alt+arrow steps past the last marking.
+* **Fixed.** With a pitch of a note selected, moving the caret to one of its grace notes coloured the grace note's head as if its pitch were selected.
 
 ## 12-20-2026
 The note entry caret goes to the grace note that is selected.
