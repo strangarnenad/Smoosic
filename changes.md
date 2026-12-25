@@ -14,6 +14,11 @@ Switching to another voice selects the note on the same beat.
 * **Fixed.** Voices > Voice 1 to 4 selected the note with the same index in the other voice. Voices can divide a measure differently, so that note could be on another beat: from the quarter on beat 3 of half, quarter, quarter, the switch to a voice of four quarters selected beat 2. Where the other voice had no note of that index, the first note of the measure was selected, in the first voice, while the other voice was the active one. The switch now selects the note of the other voice that sounds where the selected note starts.
 * **API change.** New: `SmoMeasure.noteIndexAtTick`, the index of the note of a voice that sounds at a time in the measure.
 
+## 12-25-2026
+A note stays selected when the selected notes are removed.
+
+* **Fixed.** When the notes that were selected went away, nothing was selected, and the keys did nothing until a note was clicked. It happened when their voice was removed (Voices > Remove Voice, or the undo of an added voice) and when an undo left the measure with fewer notes than the index of the selected one: halve the first note, select the last, undo. In a score of several measures the first note of the next measure was selected instead. The tracker now selects the note that sounds where the first of the lost notes started, in their voice if the measure still has it and in the first voice if not. A grace note or marking that was selected on a lost note is no longer selected.
+
 ## 12-22-2026
 A toolbar of note values, and commands that keys and buttons share.
 

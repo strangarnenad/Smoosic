@@ -490,6 +490,20 @@ export abstract class SuiMapper {
   }
 
   /**
+   * Where a note started when its measure was last drawn, in ticks from the barline: the lengths of
+   * the notes before it in its voice.  While a measure is mapped again the map still has the notes of
+   * the last drawing, also those that are no longer in the score.
+   */
+  _startInMap(selector: SmoSelector): number {
+    let start = 0;
+    for (let tick = 0; tick < selector.tick; ++tick) {
+      const before = this.measureNoteMap[SmoSelector.getNoteKey({ ...selector, tick })];
+      start += before?.note?.tickCount ?? 0;
+    }
+    return start;
+  }
+
+  /**
    * This is the logic that stores the screen location of music after it's rendered
    */
   mapMeasure(staff: SmoSystemStaff, measure: SmoMeasure, printing: boolean) {
@@ -510,6 +524,9 @@ export abstract class SuiMapper {
     const timestamp = new Date().valueOf();
     // Keep track of any current selections in this measure, we will try to restore them.
     const sels = this._copySelectionsByMeasure(staff.staffId, measure.measureNumber.measureIndex);
+    // Where the first of them started, in case none of them can be selected again (see below).
+    // Worked out here, before the notes of this measure are put in the map again.
+    const lostStart = sels.selectors.length ? this._startInMap(sels.selectors[0]) : 0;
     this.clearMeasureMap(measure);
     if (sels.selectors.length) {
       vix = sels.selectors[0].voice;
@@ -517,9 +534,13 @@ export abstract class SuiMapper {
     sels.selectors.forEach((sel) => {
       sel.voice = vix;
     });
+    // The voice to look in for that start: theirs if the measure still has it, else the first
+    const lostVoice = vix < measure.voices.length ? vix : 0;
+    const lostNote: SmoSelection[] = [];
 
     measure.voices.forEach((voice) => {
       let tick = 0;
+      let start = 0;
       voice.notes.forEach((note) => {
         const selector = {
           staff: staff.staffId,
@@ -547,6 +568,10 @@ export abstract class SuiMapper {
         });
         // and add it to the map
         this._updateMeasureNoteMap(selection, printing);
+        // the last note of that voice that starts at or before the start: the one that sounds then
+        if (voiceIx === lostVoice && start <= lostStart) {
+          lostNote[0] = selection;
+        }
 
         // If this note is the same location as something that was selected, reselect it
         if (replacedSelectors < sels.selectors.length && selection.selector.tick === sels.selectors[replacedSelectors].tick &&
@@ -574,13 +599,26 @@ export abstract class SuiMapper {
           lastResortSelection.push(selection);
         }
         tick += 1;
+        start += note.tickCount;
       });
       voiceIx += 1;
     });
+    // The notes that were selected here are gone and nothing else is selected: their voice was
+    // removed, or the measure has fewer notes than it had (an undo does both).  Select the note that
+    // sounds where the first of them started, so that there is always something selected.
+    const selectLost = this.selections.length === 0 && sels.selectors.length > 0 && lostNote.length > 0;
+    if (selectLost) {
+      measure.setActiveVoice(lostVoice);
+      lastResortSelection.push(lostNote[0]);
+    }
     // We deleted all the notes that were selected, select something else
     if (this.selections.length === 0) {
       selectionChanged = true;
       this.selections = lastResortSelection;
+    }
+    if (selectLost) {
+      // A grace note or a marking that was selected on a note that is gone is gone with it
+      this.clearModifierSelections();
     }
     // If there were selections on this measure, highlight them.
     if (selectionChanged) {
