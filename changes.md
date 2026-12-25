@@ -5,7 +5,7 @@
 Voice buttons on the toolbar.
 
 * **Voice buttons.** The toolbar has a button for each of the four voices, after the dot. The voice of what is selected is lit. A click on another voice selects the note of that voice that sounds where the first selected note starts. A measure has only the voices it needs: the button of the next voice it could have carries a plus and says "Add voice 2", and a click adds that voice, filled with rests, as Voices > Voice 2 does. A voice that cannot be added yet is greyed. With several measures selected, the click adds the voice to each selected measure that has exactly the voices before it.
-* **Selection state.** `SuiMapper.selectionState` also has `voice`, the voice that all the selected notes are in, and `voiceCounts`, the number of voices of each selected measure. When nothing is selected any more, as after the voice of the selected notes is removed by undo or by Voices > Remove Voice, the state says so and the toolbar's buttons are greyed.
+* **Selection state.** `SuiMapper.selectionState` also has `voice`, the voice that all the selected notes are in, and `voiceCounts`, the number of voices of each selected measure. When nothing is selected, the state says so and the toolbar's buttons are greyed.
 * **API change.** New: `voiceCommands` (`voice1` to `voice4`). `SelectionState` has two more fields.
 
 ## 12-25-2026

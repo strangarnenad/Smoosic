@@ -136,8 +136,7 @@ export abstract class SuiMapper {
     if (this.selections.length === 0) {
       this.highlightQueue.deferred = false;
       this.highlightQueue.selectionCount = 0;
-      // Nothing is selected any more, for instance after the voice of the selected notes is removed:
-      // the controls must not go on showing those notes
+      // Nothing is selected any more: the controls must not go on showing the notes that were
       this.updateSelectionState();
       return;
     }
