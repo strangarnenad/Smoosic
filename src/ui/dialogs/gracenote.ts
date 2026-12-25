@@ -35,8 +35,10 @@ interface GraceNoteModeSession {
 }
 
 /**
- * Grace note mode: on while grace notes are selected, shown by the (modeless) grace note dialog.  The
- * key bindings keep working while it's open, and the view operations act on the selected grace notes.
+ * The (modeless) grace note dialog.  Grace note mode is on while grace notes are selected: the view
+ * operations act on them, with or without the dialog.  The dialog opens when a pitch of a grace note
+ * is selected, or from the Notes menu, and the key bindings keep working while it's open.  It stays
+ * open while grace notes are selected, until it is closed.
  * The event handler calls {@link SuiGraceNoteMode.sync} after each key and click.
  * @category SuiDialog
  */
@@ -49,9 +51,8 @@ export class SuiGraceNoteMode {
     return SuiGraceNoteMode.session !== null;
   }
   /**
-   * Update the dialog for the current selection, or close it when grace note mode has ended:
-   * when no grace note is selected, unless the dialog was opened from the menu and the same note is
-   * still selected.
+   * Update the dialog for the current selection, or close it when no grace note is selected any
+   * more, unless the dialog was opened from the menu and the same note is still selected.
    */
   static async sync(): Promise<void> {
     const session = SuiGraceNoteMode.session;
@@ -92,7 +93,7 @@ export class SuiGraceNoteMode {
     session.state.position = current ? `${current.indices.map((ix) => ix + 1).join(', ')} of ${count}` : '';
   }
   /**
-   * End grace note mode: close the dialog and select the note
+   * Close the dialog.  A selected grace note stays selected, with no pitch selected.
    */
   static async close(): Promise<void> {
     const session = SuiGraceNoteMode.session;
@@ -104,7 +105,7 @@ export class SuiGraceNoteMode {
 }
 
 /**
- * Open the grace note dialog, which shows grace note mode.  If it's already open, it's refreshed.
+ * Open the grace note dialog.  If it's already open, it's refreshed.
  * @category SuiDialog
  */
 export const SuiGraceNoteDialog = async (parameters: SuiDialogParams) => {
@@ -161,9 +162,11 @@ export const SuiGraceNoteDialog = async (parameters: SuiDialogParams) => {
     await view.slurGraceNoteToNote();
     await afterChange();
   }
+  // The dialog goes and the pitch that opened it is deselected.  The grace note stays selected, so
+  // the keys still act on it; Escape then goes back to the note.
   const endSession = async () => {
     SuiGraceNoteMode.session = null;
-    await view.endGraceNoteMode();
+    view.tracker.setGracePitchIndex(-1);
   }
   // Each change is its own undo step, so Close and Escape don't undo anything
   const commitCb = endSession;
@@ -192,8 +195,9 @@ export const SuiGraceNoteDialog = async (parameters: SuiDialogParams) => {
     commitCb,
     cancelCb,
     modeless: true,
-    // another dialog took its place: grace note mode ends, and the selection stays as it is
-    replacedCb: () => { SuiGraceNoteMode.session = null; }
+    // another dialog took its place: the selection stays as it is, with no pitch selected, so the
+    // next key doesn't open this dialog again
+    replacedCb: () => { SuiGraceNoteMode.session = null; view.tracker.setGracePitchIndex(-1); }
   });
   // InstallDialog sets appParams.commitCb to its own close, which also unmounts the dialog
   session.close = async () => {

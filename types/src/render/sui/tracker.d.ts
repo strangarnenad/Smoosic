@@ -29,8 +29,10 @@ export interface TrackerKeyHandler {
  */
 export declare class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     idleTimer: number;
-    /** the selected pitch of a selected grace chord, or -1 */
+    /** the selected pitch of a selected grace note, or -1 */
     gracePitchIndex: number;
+    /** the id of the grace note that pitch is of: it isn't the selected pitch of any other grace note */
+    gracePitchNote: string;
     musicCursorGlyph: SVGSVGElement | null;
     deferPlayAdvance: boolean;
     delegate: TrackerDelegate | null;
@@ -101,9 +103,16 @@ export declare class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     getPitchIndex(): number;
     clearPitchIndex(): void;
     /**
-     * The selected pitch of a selected grace chord, or -1
+     * The selected pitch of the one selected grace note, or -1
      */
     getGracePitchIndex(): number;
+    /**
+     * Select a pitch of the one selected grace note, or none, and show it on the note entry caret.
+     * With several grace notes selected, or a pitch the grace note doesn't have, none is selected.
+     * The pitch is that grace note's: when another grace note is selected, none is selected.
+     * @param index the pitch, or -1 for none
+     */
+    setGracePitchIndex(index: number): void;
     _moveSelectionPitch(index: number): void;
     moveSelectionPitchUp(): void;
     moveSelectionPitchDown(): void;

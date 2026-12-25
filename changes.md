@@ -2,6 +2,15 @@
 
 
 ## 12-25-2026
+The Grace Notes dialog opens when a pitch of a grace note is selected, not when a grace note is.
+
+* **Grace notes.** Selecting a grace note no longer opens the Grace Notes dialog. The grace note has the note entry caret and the keys act on it, as before. A click on the head of the selected grace note selects that pitch, as on a note: the head is coloured and the dialog opens. Shift+Up and Shift+Down, which choose a pitch of a grace chord, colour it and open the dialog too; before, the chosen pitch was not shown. Notes > Grace Notes opens the dialog as before.
+* **Closing the dialog.** Close, Escape and a click on the coloured head close the dialog and leave the grace note selected, with no pitch selected. Before, Close and Escape selected the note. Escape with no dialog open selects the note. The dialog still closes when no grace note is selected any more, and stays open while the selection moves between grace notes.
+* **Grace notes.** A click on an empty line in the column of the selected grace note adds a pitch there, on its stem as well. Before, a click on the stem did nothing.
+* **Grace notes.** A selected pitch is that grace note's: it is not selected on the grace note that is selected next.
+* **API change.** New: `SuiTracker.setGracePitchIndex`, `SuiTracker.gracePitchNote`, `SuiEventHandler.isSelectedGraceNote`.
+
+## 12-25-2026
 Grace notes are no longer outlined: the note entry caret shows which one is selected.
 
 * **Grace notes.** A grace note no longer gets an outline when the mouse is over it, or when it is selected. The note entry caret is on the selected grace note, as it is on a selected note. Several selected grace notes (Shift+arrow) are outlined together, with the outline that several selected notes get. Slurs, dynamics and other markings keep both of their outlines.
