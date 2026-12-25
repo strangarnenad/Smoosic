@@ -116,6 +116,12 @@ export declare abstract class SuiMapper {
     isAdjacentSelection(s1: SmoSelection, s2: SmoSelection): boolean;
     areSelectionsAdjacent(): boolean;
     /**
+     * Where a note started when its measure was last drawn, in ticks from the barline: the lengths of
+     * the notes before it in its voice.  While a measure is mapped again the map still has the notes of
+     * the last drawing, also those that are no longer in the score.
+     */
+    _startInMap(selector: SmoSelector): number;
+    /**
      * This is the logic that stores the screen location of music after it's rendered
      */
     mapMeasure(staff: SmoSystemStaff, measure: SmoMeasure, printing: boolean): void;

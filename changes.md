@@ -1,6 +1,11 @@
 <sub>[Github site](https://github.com/smoosic) | [change notes](https://smoosic.github.io//Smoosic/changes.html) | [application](https://smoosic.github.io//Smoosic/release/html/smoosic.html)<sub> 
 
 
+## 12-25-2026
+A note stays selected when the selected notes are removed.
+
+* **Fixed.** When the notes that were selected went away, nothing was selected, and the keys did nothing until a note was clicked. It happened when their voice was removed (Voices > Remove Voice, or the undo of an added voice) and when an undo left the measure with fewer notes than the index of the selected one: halve the first note, select the last, undo. In a score of several measures the first note of the next measure was selected instead. The tracker now selects the note that sounds where the first of the lost notes started, in their voice if the measure still has it and in the first voice if not. A grace note or marking that was selected on a lost note is no longer selected.
+
 ## 12-20-2026
 Dragging a pitch on the note entry caret no longer selects the dragged note again.
 
