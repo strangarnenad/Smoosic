@@ -98,6 +98,7 @@
     "test:vex5-names": "ts-node -P tests/tsconfig.json tests/vex5Names.ts",
     "test:set-duration": "ts-node -P tests/tsconfig.json tests/setDuration.ts",
     "test:duration-commands": "ts-node -P tests/tsconfig.json tests/durationCommands.ts",
+    "test:voice-switch": "ts-node -P tests/tsconfig.json tests/voiceSwitch.ts",
     "test:demos": "npm --prefix ../Demos run check:local",
     "convert:library": "ts-node -P tests/tsconfig.json tools/convertLibrary.ts",
     "server": "node ./build/index.js",

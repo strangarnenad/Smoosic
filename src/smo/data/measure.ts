@@ -1273,6 +1273,23 @@ export class SmoMeasure implements SmoMeasureParams, TickMappable {
   tickmapForVoice(voiceIx: number) {
     return new TickMap(this, voiceIx);
   }
+  /**
+   * The note of a voice that sounds at a time in the measure: the last one that starts at or before
+   * it.  The voices of a measure can divide its time differently, so the note at an index in one
+   * voice need not sound with the note at that index in another.
+   * @param voiceIx the voice
+   * @param ticks the time, in ticks from the barline
+   * @returns the index of the note in the voice
+   */
+  noteIndexAtTick(voiceIx: number, ticks: number): number {
+    let index = 0;
+    this.tickmapForVoice(voiceIx).durationMap.forEach((start, ix) => {
+      if (start <= ticks) {
+        index = ix;
+      }
+    });
+    return index;
+  }
 
   // ### createMeasureTickmaps
   // A tickmap is a map of notes to ticks for the measure.  It is speciifc per-voice
