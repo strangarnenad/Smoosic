@@ -71,6 +71,7 @@ export declare abstract class SuiMapper {
     modifierIndex: number;
     modifierSuggestion: ModifierTab | null;
     pitchIndex: number;
+    caretNote: string;
     deferHighlightMode: boolean;
     suggestion: SmoSelection | null;
     highlightQueue: HighlightQueue;
@@ -81,6 +82,7 @@ export declare abstract class SuiMapper {
     debug: layoutDebug;
     constructor(renderer: SuiRendererBase, scroller: SuiScroller);
     abstract highlightSelection(): void;
+    abstract _keepPitchOnCaretNote(): void;
     abstract _growSelectionRight(hold?: boolean): number;
     abstract _setModifierAsSuggestion(sel: ModifierTab): void;
     abstract _setArtifactAsSuggestion(sel: SmoSelection): void;

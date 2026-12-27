@@ -1,6 +1,12 @@
 <sub>[Github site](https://github.com/smoosic) | [change notes](https://smoosic.github.io//Smoosic/changes.html) | [application](https://smoosic.github.io//Smoosic/release/html/smoosic.html)<sub> 
 
 
+## 12-27-2026
+A pitch of a chord is selected only while the note entry caret stays on its note.
+
+* **Fixed.** A pitch of a chord that was selected (shift + up or down arrow, or a click on its head) stayed selected on its note after the caret moved to another note. Back on the note it was drawn selected again and transposing moved that pitch alone. On the note the caret had moved to, Delete took one pitch out of a chord and the first click on a head selected nothing. The pitch now goes when the caret leaves the note: for another note, for a grace note of the same note, or when more notes are selected.
+* **Fixed.** With several notes selected, shift + up or down arrow selected a pitch of the first of them, and transposing then moved that pitch alone in the first note. Those keys now do nothing while several notes are selected.
+
 ## 12-20-2026
 The note entry caret goes to the grace note that is selected.
 

@@ -18,6 +18,7 @@ import {SmoOperation} from "../../smo/xform/operations";
 import {NoteEntryCaret} from "./NoteEntryCaret";
 import {SmoGraceNote} from "../../smo/data/noteModifiers";
 import {TrackerDelegate} from "./NoteEntryMediator";
+import { keepPitchOnCaretNote } from './pitchSelection';
 declare var $: any;
 
 
@@ -607,7 +608,8 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     }
     const sel = this.selections[0];
     const note = sel.note as SmoNote;
-    if (note.pitches.length < 2) {
+    // A pitch is selected on the one note the caret is on
+    if (this.selections.length !== 1 || note.pitches.length < 2) {
       this.pitchIndex = -1;
       // Emit event for pitch index reset
       this.delegate?.onPitchIndexChanged(-1);
@@ -970,6 +972,30 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     this.deferHighlight();
   }
 
+  /**
+   * A pitch of a chord stays selected only while the note entry caret stays on its note.  Called
+   * when the selection changes and when it is drawn.  The note itself can be changed or drawn
+   * again and keeps its selected pitch.
+   */
+  _keepPitchOnCaretNote() {
+    // While a measure is drawn again, its notes are out of the selection for a moment
+    if (this.selections.length === 0) {
+      return;
+    }
+    const { caretNote, kept, dropped } =
+      keepPitchOnCaretNote(this.selections, this.isGraceNoteSelected(), this.caretNote);
+    this.caretNote = caretNote;
+    if (kept) {
+      return;
+    }
+    const shown = dropped || this.pitchIndex >= 0;
+    this.pitchIndex = -1;
+    if (shown) {
+      // The caret can still be painting the head, when several notes are selected now
+      this.delegate?.onPitchIndexChanged(-1);
+    }
+  }
+
   highlightSelection() {
     let i = 0;
     let prevSel: SmoSelection | null = null;
@@ -980,6 +1006,7 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
       return;
     }
     const note = this.selections[0].note as SmoNote;
+    this._keepPitchOnCaretNote();
     // Reset pitch index if not in a valid pitch selection scenario
     if (this.pitchIndex < 0 || this.selections.length !== 1 || this.pitchIndex >= note.pitches.length) {
       this.pitchIndex = -1;

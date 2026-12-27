@@ -87,6 +87,9 @@ export abstract class SuiMapper {
   modifierIndex: number = -1;
   modifierSuggestion: ModifierTab | null = null;
   pitchIndex: number = -1;
+  // The note the note entry caret is on, or '' when it is on a grace note or several notes are
+  // selected.  A pitch of a chord is selected on that note only (see _keepPitchOnCaretNote).
+  caretNote: string = '';
   // By default, defer highlights for performance.
   deferHighlightMode: boolean = true;
   suggestion: SmoSelection | null = null;
@@ -111,6 +114,7 @@ export abstract class SuiMapper {
   }
 
   abstract highlightSelection(): void;
+  abstract _keepPitchOnCaretNote(): void;
   abstract _growSelectionRight(hold?: boolean): number;  
   abstract _setModifierAsSuggestion(sel: ModifierTab): void;
   abstract _setArtifactAsSuggestion(sel: SmoSelection): void;
@@ -133,6 +137,8 @@ export abstract class SuiMapper {
     }
   }
   deferHighlight() {
+    // At once, not when the selection is drawn: an edit can come before that
+    this._keepPitchOnCaretNote();
     if (!this.deferHighlightMode) {
       this.highlightSelection();
     }

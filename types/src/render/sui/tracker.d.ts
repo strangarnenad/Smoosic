@@ -130,6 +130,12 @@ export declare class SuiTracker extends SuiMapper implements TrackerKeyHandler {
      */
     selectVoice(voice: number): boolean;
     selectActiveVoice(): void;
+    /**
+     * A pitch of a chord stays selected only while the note entry caret stays on its note.  Called
+     * when the selection changes and when it is drawn.  The note itself can be changed or drawn
+     * again and keeps its selected pitch.
+     */
+    _keepPitchOnCaretNote(): void;
     highlightSelection(): void;
     /**
      * Boxes are divided up into lines/systems already.  But we need
