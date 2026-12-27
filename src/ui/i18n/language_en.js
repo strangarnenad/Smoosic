@@ -1568,7 +1568,7 @@ export const cardBeamsAndStemsGroupingHtmlEn = `
 `;
 
 export const cardMeasuresAddDeleteHtmlEn = `
-<p>You can add a single measure at the current selection point by pressing <strong>Insert</strong>.  <strong>Shift+Insert</strong> appends the new measure to the selected measure.</p>
+<p>You can add a single measure at the current selection point by pressing <strong>Insert</strong> or <strong>Ctrl+I</strong>.  <strong>Shift+Insert</strong> or <strong>Shift+Ctrl+I</strong> appends the new measure to the selected measure.</p>
 <p>To add many measures, you can do this from the &#39;Add Measures&#39; dialog.  This can be brought up through the &#39;Measure&#39; button on the left, or by pressing </p>
 <p><strong>/</strong>  <strong>a</strong>  <strong>0</strong> (zero)</p>
 <p>Deleting the selected measures can be done from the &#39;Measures&#39; menu on the left, or by pressing </p>

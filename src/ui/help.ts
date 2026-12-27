@@ -2,6 +2,7 @@
 // Copyright (c) Aaron David Newman 2021.
 import { buildDom, draggable, createTopDomContainer } from '../common/htmlHelpers';
 import { SmoLanguage } from './i18n/language';
+import { keyLabel } from './keyBindings/platformKeys';
 import { Ref, ref } from 'vue';
 declare var $: any;
 
@@ -143,7 +144,8 @@ export class SuiHelp {
     ];
     const blocks: HtmlHelpBlock[] = [];
     cards.forEach((card, cardIx) => {
-      blocks.push({ index: cardIx, show: ref(false), ...card});
+      // the keys are named as the user's keyboard has them: on a Mac, Ctrl+3 is ⌘3
+      blocks.push({ index: cardIx, show: ref(false), ...card, html: keyLabel(card.html) });
     });
     return blocks;
   }

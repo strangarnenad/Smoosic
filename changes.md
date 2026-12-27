@@ -1,6 +1,15 @@
 <sub>[Github site](https://github.com/smoosic) | [change notes](https://smoosic.github.io//Smoosic/changes.html) | [application](https://smoosic.github.io//Smoosic/release/html/smoosic.html)<sub> 
 
 
+## 12-27-2026
+The keyboard works on a Mac.
+
+* **Command is Ctrl.** On a Mac, and on an iPad or iPhone with a keyboard, a key binding with Ctrl answers to Command: ⌘C and ⌘V copy and paste, ⌘Z undoes, ⌘3 makes a triplet, ⌘I adds a measure, ⌘→ goes to the next measure, and ⌘click adds a note to the selection. Control works as before. Before, Command was not read at all, so ⌘C set the pitch C and ⌘R made a rest.
+* **Option is Alt.** Option changes the character that a key types (Option+G is "©"), so the keys with Alt never answered: Alt+G, which removes a grace note, and the Alt+letter keys of the side buttons. With Option, a key is now read as the letter on its key cap.
+* **The delete key of a Mac** (Backspace) does what Delete does, on every platform.
+* **Command keys that are not the editor's go to the browser** on a Mac: reload, the address bar, zoom. All other keys are kept from the browser as before, and nothing changes on other platforms.
+* **Key names.** On a Mac the side buttons and the help name the keys with ⌘ and ⌥. The help for adding a measure also names Ctrl+I, for keyboards that have no Insert key.
+
 ## 12-20-2026
 The note entry caret goes to the grace note that is selected.
 

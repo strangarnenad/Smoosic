@@ -18,6 +18,7 @@ import {SmoOperation} from "../../smo/xform/operations";
 import {NoteEntryCaret} from "./NoteEntryCaret";
 import {SmoGraceNote} from "../../smo/data/noteModifiers";
 import {TrackerDelegate} from "./NoteEntryMediator";
+import { bindingKey } from '../../ui/keyBindings/platformKeys';
 declare var $: any;
 
 
@@ -134,6 +135,8 @@ export class SuiTracker extends SuiMapper implements TrackerKeyHandler {
     }
     const rv = {};
     smoSerialize.serializedMerge(['type', 'shiftKey', 'ctrlKey', 'altKey', 'key', 'keyCode'], evKey, rv);
+    // The key and Ctrl as the key bindings name them: on a Mac, Command is Ctrl and Option+G is "g"
+    Object.assign(rv, bindingKey(evKey));
     return rv;
   }
 

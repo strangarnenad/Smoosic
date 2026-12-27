@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { ButtonDefinition } from '../../buttons/button';
+import { keyLabel } from '../../keyBindings/platformKeys';
 declare var $: any;
 interface Props4 {
   domId: string,
@@ -43,6 +44,6 @@ const menuIcon = () => {
     @click.prevent="onClick">
     <span :class="buttonProps.classes" >{{buttonProps.icon}} </span>
     <span class="mbtn-label">{{ buttonProps.leftText }}</span>
-    <span class="mbtn-key">{{  buttonProps.rightText }}</span>
+    <span class="mbtn-key">{{ keyLabel(buttonProps.rightText) }}</span>
     </button>
 </template>

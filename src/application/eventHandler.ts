@@ -12,6 +12,7 @@ import { CompleteNotifier, ModalComponent } from '../ui/common';
 import { SuiTracker } from '../render/sui/tracker';
 import { defaultEditorKeys } from '../ui/keyBindings/default/editorKeys';
 import { defaultTrackerKeys } from '../ui/keyBindings/default/trackerKeys';
+import { isApple } from '../ui/keyBindings/platformKeys';
 import { SuiScoreViewOperations } from '../render/sui/scoreViewOperations';
 import { BrowserEventSource, EventHandler } from '../ui/eventSource';
 import { SuiKeyCommands } from './keyCommands';
@@ -294,12 +295,20 @@ export class SuiEventHandler implements ModalEventHandler {
       evdata.code + "'"
       + " shift='" + evdata.shiftKey + "' control='" + evdata.ctrlKey + "'" + " alt='" + evdata.altKey + "'");
     }
-    evdata.preventDefault();
+    const dataCopy = SuiTracker.serializeEvent(evdata);
+    const binding: KeyBinding | undefined = this.keyBind.find((ev: KeyBinding) =>
+      ev.event === 'keydown' && ev.key === dataCopy.key &&
+      ev.ctrlKey === dataCopy.ctrlKey &&
+      ev.altKey === dataCopy.altKey && dataCopy.shiftKey === ev.shiftKey);
+    // On a Mac, a Command key that is not one of ours is the browser's: reload, the address bar, zoom.
+    // This is decided here, before anything is waited for: later the browser has already acted.
+    if (binding || !(isApple() && evdata.metaKey)) {
+      evdata.preventDefault();
+    }
 
     if (SuiEventHandler.keyboardUi) {
       Qwerty.handleKeyEvent(evdata);
     }
-    const dataCopy = SuiTracker.serializeEvent(evdata);
     await this.view.renderer.updatePromise();
     if (dataCopy.key == '?') {
       this.view.navigation.showHelpModal();
@@ -312,11 +321,6 @@ export class SuiEventHandler implements ModalEventHandler {
       await SuiGraceNoteMode.close();
       return;
     }
-
-    var binding: KeyBinding | undefined = this.keyBind.find((ev: KeyBinding) =>
-      ev.event === 'keydown' && ev.key === dataCopy.key &&
-      ev.ctrlKey === dataCopy.ctrlKey &&
-      ev.altKey === dataCopy.altKey && dataCopy.shiftKey === ev.shiftKey);
 
     if (binding) {
       try {

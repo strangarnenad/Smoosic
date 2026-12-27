@@ -366,6 +366,14 @@ export class defaultEditorKeys {
         shiftKey: false,
         action: "deleteNote"
       }, {
+        // the delete key of a Mac
+        event: "keydown",
+        key: "Backspace",
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+        action: "deleteNote"
+      }, {
         event: "keydown",
         key: "d",
         ctrlKey: true,

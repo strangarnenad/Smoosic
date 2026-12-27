@@ -18,6 +18,7 @@ import { default as ribbonApp } from '../components/buttons/ribbon.vue';
 import { default as ribbonSidebarApp } from '../components/buttons/sidebar.vue';
 import { SuiTimeSignatureDialogVue } from '../dialogs/timeSignature';
 import { SuiScoreViewDialogVue } from '../dialogs/scoreView';
+import { bindingKey } from '../keyBindings/platformKeys';
 
 declare var $: any;
 
@@ -297,7 +298,9 @@ export class RibbonButtons {
   }
   async handleKeyDown(ev: KeyEvent) {
     if (ev.altKey) {
-      const keyButton = this.ribbonButtons.find((bb) => bb.hotKey && bb.hotKey === ev.key);
+      // the letter on the key: on a Mac, Option+F comes as another character
+      const { key } = bindingKey(ev);
+      const keyButton = this.ribbonButtons.find((bb) => bb.hotKey && bb.hotKey === key);
       if (keyButton) {
         const element = '#' + keyButton.id;
         await this.executeButton(element, keyButton);
